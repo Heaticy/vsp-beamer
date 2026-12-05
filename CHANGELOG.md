@@ -2,6 +2,11 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## Unreleased
+
+- Use Latin Modern’s natural glyph advances in listings, including at different optical sizes.
+- Set tutorial-tech CJK text in Noto Sans CJK SC Regular and Bold (not Black). Enable VSP’s `balancedlines` option to avoid very short final lines in ragged text and balance centered paragraphs.
+
 ## v0.3.1 - 2026-11-27
 
 - Unify callouts (`vspcallout` / `vspquote*`) and Beamer `block` environments across all themes into rounded cards with a soft-tinted header band and clean body area, removing vertical accent bars and cross-color gradients; tune base callout colors for legibility.

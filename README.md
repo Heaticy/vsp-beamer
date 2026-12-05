@@ -131,6 +131,8 @@ scripts/                PDF 审计、更新检查和安装管理器
 | `templates/tutorial-tech-dark.tex` | `tutorial-tech-dark` | 电路风格深色教学：近黑蓝底、PCB 走线标题栏、矢量校徽校名与圆角卡片 |
 | `templates/tutorial-tech-light.tex` | `tutorial-tech-light` | 电路风格浅色教学：浅灰底，版式与 `tutorial-tech-dark` 相同 |
 
+两款 `tutorial-tech` 都保留 Latin Modern Sans / Mono 的光学字号，中文使用 Noto Sans CJK SC 的 Regular 和 Bold。代码列宽遵循字体实际字宽。两款也默认启用 `balancedlines`：较宽的左对齐段落避免只留一两个字在末行，居中的多行段落尽量平衡。其他主题的换行规则不变，直接使用 `\usetheme[balancedlines]{VSP}` 可启用。
+
 每份模板均包含封面、目录、章节页、固定标题、双栏/三栏、图片、列表、引用、代码和尾页。
 
 ## Practice
