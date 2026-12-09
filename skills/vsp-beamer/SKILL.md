@@ -52,7 +52,8 @@ If the user asks for full execution, continue through export unless blocked. If 
 - Support Linux only; use Ubuntu/Debian as the validated release baseline.
 - Use GNU Make, latexmk, and XeLaTeX.
 - Keep Latin Modern for Western text and system Noto CJK SC for Chinese text.
-- Keep reusable layout and typography in `themes/beamerthemeVSP.sty`; keep `.tex` semantic and concise.
+- Prefer ShanghaiTech-branded themes: `tutorial-red-shtu` for teaching, `report-red-shtu` for reports. Use unbranded themes only when the user explicitly requests no ShanghaiTech branding.
+- Keep reusable layout and typography in the shared theme or the layer that owns the design; keep `.tex` semantic and concise.
 - Use local repository-relative assets; do not add remote image/font dependencies.
 - Do not introduce Node.js, npm, TypeScript, Marp directives, HTML wrappers, or CSS.
 - Preserve unrelated user changes and isolate theme-specific behavior with existing option conditionals.
@@ -66,6 +67,6 @@ Read only what the task needs:
 - [references/vsp-marp-parity.md](references/vsp-marp-parity.md): VSP-Marp design/workflow parity and semantic layout mapping
 - [references/theme-system.md](references/theme-system.md): theme ownership, typography, and SHTU layering
 - [references/pdf-review.md](references/pdf-review.md): automated and visual PDF review
-- `references/templates/*.tex`: distributable snapshots of the eleven standard templates
+- `references/templates/*.tex`: distributable snapshots of the thirteen standard templates
 
 Prefer root `templates/` and `practice/` in a full checkout; use reference snapshots for Skill-only context.

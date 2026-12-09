@@ -60,11 +60,11 @@ vsp-beamer update
 - 标题、页脚、页码、章节页、列表、block、代码和尾页
 - Latin Modern 西文字体与系统 Noto CJK SC 中文字体
 
-其余 `themes/beamertheme*.sty` 是命名入口。
+`beamerthemepresentation.sty` 和 `beamerthemetutorial-tech.sty` 在共享实现上提供版式，由对应的命名入口加载。`beamerthemeclassic-shtu.sty` 既是主题入口，也负责官方 PPT 版式；初始正文配色由主题选项指定，后续页面可用 `\VSPclassiccolor{<color>}` 切换。
 
 ## 新增文稿
 
-1. 使用现有 `templates/*.tex` 作为结构参考。
+1. 使用现有 `templates/*.tex` 作为结构参考：教学默认用 `tutorial-red-shtu`，报告默认用 `report-red-shtu`；仅在用户明确要求不使用上海科技大学品牌时选无品牌主题。
 2. 图片使用仓库相对路径。
 3. 执行 `make render INPUT=<file>`。
 4. 将 PDF 转成图片并逐页检查版式。
@@ -76,6 +76,7 @@ vsp-beamer update
 
 - `themes/beamerthemeVSP.sty`
 - 对应的 `themes/beamertheme<name>.sty`
+- 命名入口所依赖的共享版式文件（如 `themes/beamerthemepresentation.sty`）
 - 主题所需的背景或 Logo 素材
 
 系统还需安装 Noto CJK SC 字体。

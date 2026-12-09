@@ -41,21 +41,21 @@ make check
 
 ```bash
 make release
-# build/vsp-beamer-0.3.2.tds.tar.gz
+# build/vsp-beamer-0.4.0.tds.tar.gz
 ```
 
 编译单份文稿：
 
 ```bash
-make render INPUT=templates/tutorial-red.tex OUTPUT=/tmp/tutorial-red.pdf
+make render INPUT=templates/tutorial-red-shtu.tex OUTPUT=/tmp/tutorial-red-shtu.pdf
 make render INPUT=practice/Report-4DGS/Report-4DGS.tex OUTPUT=/tmp/Report-4DGS.pdf
 ```
 
 省略 `OUTPUT` 时，产物写入 `build/` 下与输入文件相同的相对路径：
 
 ```bash
-make render INPUT=templates/tutorial-purple.tex
-# build/templates/tutorial-purple.pdf
+make render INPUT=templates/report-red-shtu.tex
+# build/templates/report-red-shtu.pdf
 ```
 
 列出所有参与全量构建的文稿：
@@ -74,7 +74,7 @@ make status
 make verify-install
 ```
 
-安装只写用户目录，不需要 `sudo`，也不会复制或覆盖模板、practice 或用户文稿。安装内容包括十一个主题入口、共享主题、背景、Logo、电路插画和 Nailong 素材；Noto CJK 是系统前置依赖，不会重复打进 TDS 包。卸载和回滚使用：
+安装只写用户目录，不需要 `sudo`，也不会复制或覆盖模板、practice 或用户文稿。安装内容包括十三个主题入口、共享主题、背景、Logo、电路插画和 Nailong 素材；Noto CJK 是系统前置依赖，不会重复打进 TDS 包。卸载和回滚使用：
 
 ```bash
 make rollback
@@ -103,8 +103,8 @@ VSP_SKIP_UPDATE_CHECK=1 make
 ## 目录结构
 
 ```text
-themes/                 Beamer 共享主题和 11 个主题入口
-templates/              11 份完整、可直接编辑的标准模板
+themes/                 Beamer 共享主题和 13 个主题入口
+templates/              13 份完整、可直接编辑的标准模板
 practice/               5 份完整内容型演示及其本地图片
 shared-assets/          Logo、背景和示例图片
 skills/vsp-beamer/      Agent Skill 入口
@@ -117,19 +117,23 @@ scripts/                PDF 审计、更新检查和安装管理器
 
 ## 模板
 
+默认选用上海科技大学品牌主题：教学用 `tutorial-red-shtu`，报告用 `report-red-shtu`，需要学校官方 PPT 模板风格时用 `classic-shtu`。无品牌主题不推荐，仅在用户明确要求不使用上海科技大学品牌时选用。
+
 | 文件 | 主题 | 场景 |
 | --- | --- | --- |
-| `templates/tutorial-red.tex` | `tutorial-red` | 通用红色教学 |
-| `templates/tutorial-red-shtu.tex` | `tutorial-red-shtu` | 上海科技大学教学 |
-| `templates/tutorial-purple.tex` | `tutorial-purple` | 紫色教学 |
-| `templates/tutorial-nailong.tex` | `tutorial-nailong` | 奶龙黄色教学 |
-| `templates/report-red.tex` | `report-red` | 默认红色报告 |
-| `templates/report-nailong.tex` | `report-nailong` | 奶龙黄色报告 |
+| `templates/tutorial-red-shtu.tex` | `tutorial-red-shtu` | 默认教学：上海科技大学品牌背景 |
+| `templates/report-red-shtu.tex` | `report-red-shtu` | 默认报告：上海科技大学品牌背景、居中标题块 |
+| `templates/classic-shtu.tex` | `classic-shtu` | 上海科技大学官方 PPT 模板风格：红色渐变封面、章节页和尾页，正文页为斜带版式（默认上科大红，可选学院色），品牌素材为矢量 PDF |
 | `templates/presentation-blackred.tex` | `presentation-blackred` | 上海科技大学演示黑红版：黑红渐变封面、校徽校名与校园剪影、章节议程、进度页脚、数据组件 |
 | `templates/presentation-bluepink.tex` | `presentation-bluepink` | 演示蓝粉版：蓝到粉渐变封面、校徽校名与校园剪影、章节议程、进度页脚 |
 | `templates/presentation-lightred.tex` | `presentation-lightred` | 演示浅红版：深红到珊瑚浅红渐变封面、校徽校名与校园剪影、章节议程、进度页脚 |
 | `templates/tutorial-tech-dark.tex` | `tutorial-tech-dark` | 电路风格深色教学：近黑蓝底、PCB 走线标题栏、矢量校徽校名与圆角卡片 |
 | `templates/tutorial-tech-light.tex` | `tutorial-tech-light` | 电路风格浅色教学：浅灰底，版式与 `tutorial-tech-dark` 相同 |
+| `templates/tutorial-red-no-shtu.tex` | `tutorial-red-no-shtu` | 无品牌红色教学（不推荐） |
+| `templates/report-red-no-shtu.tex` | `report-red-no-shtu` | 无品牌红色报告（不推荐） |
+| `templates/tutorial-purple.tex` | `tutorial-purple` | 无品牌紫色教学（不推荐） |
+| `templates/tutorial-nailong.tex` | `tutorial-nailong` | 无品牌奶龙黄色教学（不推荐） |
+| `templates/report-nailong.tex` | `report-nailong` | 无品牌奶龙黄色报告（不推荐） |
 
 两款 `tutorial-tech` 都保留 Latin Modern Sans / Mono 的光学字号，中文使用 Noto Sans CJK SC 的 Regular 和 Bold。代码列宽遵循字体实际字宽。两款也默认启用 `balancedlines`：较宽的左对齐段落避免只留一两个字在末行，居中的多行段落尽量平衡。其他主题的换行规则不变，直接使用 `\usetheme[balancedlines]{VSP}` 可启用。
 
@@ -168,14 +172,14 @@ plan  start  resume  generate  render
 audit theme  assets  export    polish
 ```
 
-根入口位于 `skills/vsp-beamer/SKILL.md`。每项能力也可以通过 `skills/vsp-beamer/skills/<capability>/SKILL.md` 独立执行；Skill 内含十一份模板快照、五份 practice 摘要和十项能力评测集。
+根入口位于 `skills/vsp-beamer/SKILL.md`。每项能力也可以通过 `skills/vsp-beamer/skills/<capability>/SKILL.md` 独立执行；Skill 内含十三份模板快照、五份 practice 摘要和十项能力评测集。
 
 ## 主题使用
 
 ```tex
 \documentclass[aspectratio=169,10pt]{beamer}
 \usepackage[UTF8,fontset=none]{ctex}
-\usetheme{tutorial-red}
+\usetheme{tutorial-red-shtu}
 
 \title[Short title]{Presentation title}
 \subtitle{Subtitle}

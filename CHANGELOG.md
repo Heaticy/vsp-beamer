@@ -2,6 +2,13 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.4.0 - 2026-12-09
+
+- Breaking: rename `tutorial-red` to `tutorial-red-no-shtu` and `report-red` to `report-red-no-shtu`.
+- Add `report-red-shtu` as the ShanghaiTech-branded default for reports and switch the three practice reports to it.
+- Add `classic-shtu`, based on the official ShanghaiTech PPT template, with vector crest, wordmark, and skyline artwork: red gradient cover, section, and end pages; diagonal-band content pages in ShanghaiTech red by default, with school colors selectable by theme option or per page with `\VSPclassiccolor`.
+- Recommend ShanghaiTech-branded themes in the documentation; reserve unbranded themes for explicit requests.
+
 ## v0.3.2 - 2026-12-05
 
 - Use Latin Modern’s natural glyph advances in listings, including at different optical sizes.

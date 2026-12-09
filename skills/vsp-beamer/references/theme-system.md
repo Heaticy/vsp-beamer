@@ -6,9 +6,10 @@ Read this reference when changing `themes/beamerthemeVSP.sty` or a named theme e
 
 - `themes/beamerthemeVSP.sty`: shared colors, fonts, page templates, blocks, lists, code, and helper commands.
 - `themes/beamertheme<name>.sty`: thin option entry only.
-- `themes/beamerthemepresentation.sty`: shared presentation layer over `tutorial-red` that switches the default palette to crest red `#A40006` with gold (overridable via `\providecolor`), replaces cover, section, frame-title, footline and end templates (crest, white wordmark, and the skyline/motto cut from `shanghaitech-master-white.pdf`), inherits the soft-header rounded card callouts/blocks with sans-serif body text, and owns the `\VSPstat`/`\VSPmark`/`\VSPchip`/`\VSPsteps`/`\VSPmeter` components.
+- `themes/beamerthemepresentation.sty`: shared presentation layer over the base VSP red tutorial layout that switches the default palette to crest red `#A40006` with gold (overridable via `\providecolor`), replaces cover, section, frame-title, footline and end templates (crest, white wordmark, and the skyline/motto cut from `shanghaitech-master-white.pdf`), inherits the soft-header rounded card callouts/blocks with sans-serif body text, and owns the `\VSPstat`/`\VSPmark`/`\VSPchip`/`\VSPsteps`/`\VSPmeter` components.
 - `themes/beamerthemepresentation-{blackred,bluepink,lightred}.sty`: thin palette entries; `blackred` uses the default deep-crimson/gold palette, while `bluepink` and `lightred` define the six `SHTU*` colors before requiring `beamerthemepresentation`. Add further presentation palettes the same way.
-- `themes/beamerthemetutorial-tech.sty`: the second non-thin layer, the SI100B circuit look over `tutorial-red`. It replaces background, cover, section, frame-title (PCB-trace band and shared vector logo from `shared-assets/logos/`), footline and end templates, keeps the shared Latin Modern / Noto Sans CJK SC typography and fixed tutorial title alignment, draws callouts/blocks as rounded cards with a soft-tinted header band, and owns its own `\VSPstat` and `VSPcard`. `beamerthemetutorial-tech-{dark,light}.sty` only set `\VSPtechvariant` before requiring it; the layer picks palette and `tech-<variant>-*.pdf` art from that macro.
+- `themes/beamerthemetutorial-tech.sty`: SI100B circuit layer over the base VSP red tutorial layout. It replaces background, cover, section, frame-title (PCB-trace band and shared vector logo from `shared-assets/logos/`), footline and end templates, keeps the shared Latin Modern / Noto Sans CJK SC typography and fixed tutorial title alignment, draws callouts/blocks as rounded cards with a soft-tinted header band, and owns its own `\VSPstat` and `VSPcard`. `beamerthemetutorial-tech-{dark,light}.sty` only set `\VSPtechvariant` before requiring it; the layer picks palette and `tech-<variant>-*.pdf` art from that macro.
+- `themes/beamerthemeclassic-shtu.sty`: both the `classic-shtu` entry and its layout layer over `beamerthemeVSP`. It owns the background, cover, section, frame-title, footline and end templates. Content pages have one layout, the official diagonal band (solid triangle with white lockup, light tinted band, right-aligned white title, same-color skyline `shanghaitech-skyline-<color>.pdf`). Theme options set the initial color; `\VSPclassiccolor{<color>}` changes the color for subsequent content pages. The cover, section and end pages always use the official red gradient.
 - `templates/*.tex`: concise editable examples; no theme implementation.
 - `practice/**/*.tex`: content-heavy examples with local assets.
 
@@ -98,15 +99,15 @@ Fill the three-slot footline with the course metadata API:
 
 ## SHTU background layering
 
-`tutorial-red-shtu` uses `shared-assets/backgrounds/shanghaitech-master.pdf` (vector trace of the 8K PNG master) as a full-page background.
+`tutorial-red-shtu` and `report-red-shtu` use `shared-assets/backgrounds/shanghaitech-master.pdf` (vector trace of the 8K PNG master) as a full-page background. `report-red-shtu` places the report's centered title block over that SHTU background.
 
 - Keep `normal text` and `frametitle` backgrounds transparent for SHTU.
 - Keep non-SHTU themes on their existing opaque white canvas.
-- SHTU cover/end pages intentionally own their Marp-matched full-page fills; ordinary body pages keep the transparent background layering.
+- SHTU end pages and the tutorial cover own their Marp-matched full-page fills; the report cover and ordinary body pages keep the transparent background layering.
 - Stop frame-title rules before the right-top university name.
 - Keep the footline away from the skyline and motto; a centered compact page number is appropriate, and the `\VSPsetupfootline` row belongs on the end frame only.
 - Place body content in the large central white area instead of adding a second opaque panel.
 
 ## Change isolation
 
-A shared edit must preserve all seven theme entries. Put SHTU-specific behavior inside `\ifvsp@shtu`, Nailong-specific behavior inside `\ifvsp@nailong`, and report/tutorial differences inside the existing report conditional. After shared edits, run `make check`.
+A shared edit must preserve all thirteen theme entries. Put base SHTU-specific behavior inside `\ifvsp@shtu`, Nailong-specific behavior inside `\ifvsp@nailong`, and report/tutorial differences inside the existing report conditional. After shared edits, run `make check`.

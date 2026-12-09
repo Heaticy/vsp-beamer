@@ -32,7 +32,7 @@
     \begin{vspquote}{使用方法}
       \texttt{\textbackslash usetheme}\\\texttt{\{presentation-lightred\}}
 
-      其余接口与 \code{tutorial-red} 相同，文稿可以直接切换。
+      其余接口与 \code{tutorial-red-shtu} 相同，文稿可以直接切换。
     \end{vspquote}
     \VSPchip{blackred} \VSPchip[SHTUGold]{bluepink} \VSPchip{lightred}
   \end{column}
@@ -44,7 +44,7 @@
 \begin{frame}[t]{关键数字}
 \begin{columns}[T,onlytextwidth]
   \begin{column}{.235\textwidth}\VSPstat{2013}{建校年份}{立志成才，报国裕民}\end{column}
-  \begin{column}{.235\textwidth}\VSPstat[SHTUGold]{11}{主题入口}{共享一套实现}\end{column}
+  \begin{column}{.235\textwidth}\VSPstat[SHTUGold]{13}{主题入口}{共享一套实现}\end{column}
   \begin{column}{.235\textwidth}\VSPstat[VSPCalloutBlue]{16:9}{页面比例}{aspectratio=169}\end{column}
   \begin{column}{.235\textwidth}\VSPstat[VSPCalloutGreen]{100\%}{矢量素材}{校徽、校名、校园剪影}\end{column}
 \end{columns}
@@ -102,13 +102,15 @@
   \begin{column}{.60\textwidth}
     \begin{Table}[主题对照]
       \footnotesize
+      \setlength{\tabcolsep}{3pt}
       \begin{tabular}{@{}lccc@{}}
         \toprule
         主题 & 配色 & 封面 & 页脚 \\
         \midrule
-        \texttt{tutorial-red} & 红 & 白底标题 & 三格信息栏 \\
         \texttt{tutorial-red-shtu} & 红 & 校园背景 & 页码 \\
-        \texttt{report-red} & 红 & 居中标题块 & 三格信息栏 \\
+        \texttt{tutorial-red-no-shtu} & 红 & 白底标题 & 三格信息栏 \\
+        \texttt{report-red-shtu} & 红 & 校园背景、居中 & 页码 \\
+        \texttt{report-red-no-shtu} & 红 & 居中标题块 & 三格信息栏 \\
         \texttt{presentation-*} & 三种配色 & 渐变、校徽与剪影 & 进度条 \\
         \bottomrule
       \end{tabular}

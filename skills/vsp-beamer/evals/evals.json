@@ -4,13 +4,13 @@
     {
       "id": 1,
       "prompt": "vb:plan 我有一篇 18 页的芯片论文和 14 张图，要做 20 分钟组会汇报。先规划页面、主题、图片和验证方案，不要开始写 tex。",
-      "expected_output": "A plan-only response with audience, theme rationale, section/page estimate, figure strategy, risks, output paths, and render/audit plan.",
+      "expected_output": "A plan-only response recommending report-red-shtu, with audience, theme rationale, section/page estimate, figure strategy, risks, output paths, and render/audit plan.",
       "files": []
     },
     {
       "id": 2,
       "prompt": "vsp-beamer:start 用 practice/new-paper/ 里的论文材料做完整中文汇报，从素材检查一直做到最终 PDF。",
-      "expected_output": "Execution of assets, generate, render, audit, repair if needed, and export with progress and evidence.",
+      "expected_output": "A report-red-shtu deck produced through assets, generate, render, audit, repair if needed, and export, with progress and evidence.",
       "files": []
     },
     {

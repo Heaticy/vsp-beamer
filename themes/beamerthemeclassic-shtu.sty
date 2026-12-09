@@ -1,0 +1,307 @@
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{beamerthemeclassic-shtu}[2026/12/09 v0.4.0 VSP ShanghaiTech classic]
+
+% Classic ShanghaiTech style: the official ShanghaiTech PowerPoint template as
+% a VSP layer. Cover, section and end pages use the red gradient with the
+% white lockup, skyline and motto. Content pages use the template's diagonal
+% title band: a solid triangle with the white lockup over a lighter sloped
+% quadrilateral, a white right-aligned title and the skyline and motto in the
+% same color. The color is ShanghaiTech red or a school color (blue, green,
+% orange, purple, cyan). The theme option sets the starting color, e.g.
+% \usetheme[blue]{classic-shtu}; \VSPclassiccolor{<color>} switches it for the
+% frames that follow. School names (sist, spst, slst, sem, sca) select the
+% matching color. All branding comes from the vector PDFs in shared-assets/.
+\@namedef{vsp@classicname@red}{red}
+\@namedef{vsp@classicname@blue}{blue}
+\@namedef{vsp@classicname@green}{green}
+\@namedef{vsp@classicname@orange}{orange}
+\@namedef{vsp@classicname@purple}{purple}
+\@namedef{vsp@classicname@cyan}{cyan}
+\@namedef{vsp@classicname@sist}{blue}
+\@namedef{vsp@classicname@spst}{green}
+\@namedef{vsp@classicname@slst}{orange}
+\@namedef{vsp@classicname@sem}{purple}
+\@namedef{vsp@classicname@sca}{cyan}
+\def\VSPclassicvariant{red}
+\@for\vsp@opt:={red,blue,green,orange,purple,cyan,sist,spst,slst,sem,sca}\do{%
+  \edef\vsp@next{\noexpand\DeclareOptionBeamer{\vsp@opt}{%
+    \def\noexpand\VSPclassicvariant{\@nameuse{vsp@classicname@\vsp@opt}}}}%
+  \vsp@next}
+\DeclareOptionBeamer*{\PackageError{beamerthemeclassic-shtu}{Unknown option `\CurrentOption'}
+  {Use red, blue, green, orange, purple or cyan (or sist, spst, slst, sem, sca).}}
+\ProcessOptionsBeamer
+\RequirePackage[red,tutorial,sectionpages,balancedlines,sanscjk]{beamerthemeVSP}
+
+% ---- Palette ---------------------------------------------------------------
+% Official colors from the template's color scheme. The band quadrilateral is
+% the theme's accent gradient fill as PowerPoint renders it (fillStyle 2:
+% lumMod/satMod in HSL, then tint 67%, 73%, 81% in linear RGB at the top,
+% middle and bottom); the school colors match the sampled template pages
+% within 2/255, and red takes the same transform of #A40006.
+% \vsp@classic@<color>: {main}{band top}{band middle}{band bottom}{alert}{example}{string}
+\@namedef{vsp@classic@red}{\vsp@classicpalette{A40006}{D19B9C}{C78E8E}{C07979}{D74034}{009944}{004098}}
+\@namedef{vsp@classic@blue}{\vsp@classicpalette{004098}{9BA4CA}{8E97C0}{7985B7}{A40006}{009944}{A40006}}
+\@namedef{vsp@classic@green}{\vsp@classicpalette{009944}{9BCAA5}{8EC099}{79B887}{A40006}{004098}{A40006}}
+\@namedef{vsp@classic@orange}{\vsp@classicpalette{F39800}{FFC89C}{FFC08E}{FFB779}{A40006}{009944}{A40006}}
+\@namedef{vsp@classic@purple}{\vsp@classicpalette{7E3C93}{BCA3C8}{B196BD}{A783B6}{A40006}{009944}{A40006}}
+\@namedef{vsp@classic@cyan}{\vsp@classicpalette{269BC1}{9ECDE6}{91C2DC}{7CBCDB}{A40006}{009944}{A40006}}
+\newcommand{\vsp@classicpalette}[7]{%
+  \definecolor{ClassicMain}{HTML}{#1}%
+  \definecolor{ClassicTintTop}{HTML}{#2}\definecolor{ClassicTintMid}{HTML}{#3}%
+  \definecolor{ClassicTintBottom}{HTML}{#4}%
+  \definecolor{ClassicAlert}{HTML}{#5}\definecolor{ClassicExample}{HTML}{#6}%
+  \definecolor{ClassicString}{HTML}{#7}%
+  \colorlet{VSPPrimary}{ClassicMain}%
+  \colorlet{VSPAccent}{ClassicMain}%
+  \colorlet{VSPSoft}{ClassicMain!10!white}%
+  \colorlet{VSPCodeBackground}{ClassicMain!6!white}%
+  \colorlet{VSPCalloutDefault}{ClassicMain}}
+% Colors are set again at every frame, so the current \VSPclassiccolor holds
+% even when it was issued inside a group.
+\newcommand{\vsp@classicapply}{\@nameuse{vsp@classic@\VSPclassicvariant}}
+\newcommand{\VSPclassiccolor}[1]{%
+  \@ifundefined{vsp@classicname@#1}{%
+    \PackageError{beamerthemeclassic-shtu}{Unknown classic color `#1'}
+      {Use red, blue, green, orange, purple or cyan (or sist, spst, slst, sem, sca).}}{%
+    \xdef\VSPclassicvariant{\@nameuse{vsp@classicname@#1}}%
+    \vsp@classicapply}}
+\vsp@classicapply
+\AtBeginEnvironment{frame}{\vsp@classicapply}
+
+% Cover, section and end pages always use the red master gradient.
+\definecolor{ClassicCoverTop}{HTML}{D74034}
+\definecolor{ClassicCoverMid}{HTML}{C00000}
+\definecolor{ClassicCoverBottom}{HTML}{7F0020}
+\definecolor{ClassicText}{HTML}{1F1F1F}
+\colorlet{VSPText}{ClassicText}
+\colorlet{VSPMuted}{ClassicText!58!white}
+% Quote colors follow the official ShanghaiTech scheme.
+\definecolor{VSPCalloutBlue}{HTML}{004098}
+\definecolor{VSPCalloutRed}{HTML}{A40006}
+\definecolor{VSPCalloutGreen}{HTML}{009944}
+\definecolor{VSPCalloutPurple}{HTML}{7E3C93}
+\definecolor{VSPCalloutYellow}{HTML}{F39800}
+\definecolor{VSPCalloutBlack}{HTML}{434C5E}
+
+% ---- Type ------------------------------------------------------------------
+% Keep the narrow Latin Modern glyphs when xeCJK would use wide punctuation in code.
+\AddToHook{ttfamily}{%
+  \@for\vsp@codechar:={"2013,"2014,"2018,"2019,"201C,"201D,"2026}\do{%
+    \XeTeXcharclass\vsp@codechar=\z@}}
+\mode<presentation>
+\renewcommand{\familydefault}{\sfdefault}
+\setbeamercolor{normal text}{fg=ClassicText,bg=white}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{structure}{fg=ClassicMain}
+\setbeamercolor{alerted text}{fg=ClassicMain}
+\setbeamercolor{frametitle}{fg=white}
+\setbeamercolor{itemize item}{fg=ClassicMain}
+\setbeamercolor{itemize subitem}{fg=ClassicMain!70!white}
+\setbeamercolor{section number projected}{fg=white,bg=ClassicMain}
+\setbeamercolor{caption name}{fg=ClassicMain}
+\setbeamerfont{normal text}{family=\sffamily}
+% Cover, section and end titles use the standard Beamer title face (Latin
+% Modern Sans Bold with Noto Sans CJK SC Bold), 24pt on 29pt.
+\setbeamerfont{title}{family=\sffamily,series=\bfseries,size=\fontsize{24}{29}\selectfont}
+\setbeamerfont{subtitle}{family=\sffamily,series=\mdseries,size=\fontsize{12}{16}\selectfont}
+\setbeamerfont{frametitle}{family=\sffamily,series=\bfseries,size=\fontsize{14.5}{17.5}\selectfont}
+\setbeamerfont{section title}{family=\sffamily,series=\bfseries,size=\fontsize{24}{29}\selectfont}
+\setbeamerfont{end title}{family=\sffamily,series=\bfseries,size=\fontsize{24}{29}\selectfont}
+\AtBeginDocument{\sffamily}
+\setbeamersize{text margin left=8mm,text margin right=8mm}
+\lstset{keywordstyle=\bfseries\color{ClassicMain},ndkeywordstyle=\bfseries\color{ClassicMain},
+  stringstyle=\color{ClassicString},
+  commentstyle=\color{VSPMuted},rulecolor=\color{ClassicMain!45!white}}
+
+% ---- Geometry (fractions of the 16:9 page, from the official template) -----
+% Lockup box: x .741, y .048 (cover) / x .013, y .015 (band), w .227.
+% Band: triangle to (.472W, 0) and (0, .233H); quadrilateral down to
+% (W, .233H) and (0, .067H); title box x .121..984, y 0..191, right-aligned.
+\newlength{\vsp@classicslot}\setlength{\vsp@classicslot}{.664\paperwidth}
+\newlength{\vsp@classicshort}\setlength{\vsp@classicshort}{.56\paperwidth}
+\newsavebox{\vsp@classictitle}
+% The band is part of the page: frames with or without a title start below it.
+\setbeamertemplate{headline}{\vbox to.25\paperheight{\vss}}
+
+% Soft drop shadow: stacked translucent copies of the path, offset by #1.
+\newcommand{\vsp@classicshadow}[2]{%
+  \begin{scope}[shift={(#1)}]
+    \foreach \w/\o in {2.4pt/.07,1.6pt/.09,.8pt/.11,0pt/.13}{%
+      \fill[black,opacity=\o] #2;
+      \draw[black,opacity=\o,line width=\w,line join=round] #2;}
+  \end{scope}}
+
+% One three-stop shading: two abutting shades leave a visible seam in viewers.
+% \shade fits the central 25bp..75bp of a 100bp shading to the path, so the
+% stops sit there: bottom #7F0020, 30% from the top #C00000, top #D74034.
+\pgfdeclareverticalshading{vsp@classiccover}{100bp}{%
+  color(0bp)=(ClassicCoverBottom);color(25bp)=(ClassicCoverBottom);
+  color(60bp)=(ClassicCoverMid);color(75bp)=(ClassicCoverTop);color(100bp)=(ClassicCoverTop)}
+% Band quadrilateral, same 25bp..75bp fit; the colors follow \VSPclassiccolor.
+\pgfdeclareverticalshading[ClassicTintTop,ClassicTintMid,ClassicTintBottom]{vsp@classicband}{100bp}{%
+  color(0bp)=(ClassicTintBottom);color(25bp)=(ClassicTintBottom);color(50bp)=(ClassicTintMid);
+  color(75bp)=(ClassicTintTop);color(100bp)=(ClassicTintTop)}
+\newcommand{\vsp@classicgradient}{%
+  \shade[shading=vsp@classiccover] (current page.south west) rectangle (current page.north east);
+  \node[inner sep=0pt] at (current page.center)
+    {\includegraphics[width=\paperwidth,height=\paperheight]{\VSPasset{shanghaitech-master-white.pdf}}};}
+
+% ---- Canvas and frame title ------------------------------------------------
+% Solid triangle over the lighter quadrilateral, both with the template's soft
+% shadow, the white lockup top-left and the skyline and motto in the same
+% color. The title is white bold and right-aligned with the template's 40%
+% black text shadow.
+\setbeamertemplate{background}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[inner sep=0pt] at (current page.center)
+      {\includegraphics[width=\paperwidth,height=\paperheight]{\VSPasset{shanghaitech-skyline-\VSPclassicvariant.pdf}}};
+    \path (current page.north west) coordinate (vsp@nw)
+      ++(\paperwidth,0) coordinate (vsp@ne)
+      ++(0,-.233\paperheight) coordinate (vsp@se);
+    \coordinate (vsp@tw) at ([yshift=-.067\paperheight]vsp@nw);
+    \coordinate (vsp@sw) at ([yshift=-.233\paperheight]vsp@nw);
+    \coordinate (vsp@tn) at ([xshift=.472\paperwidth]vsp@nw);
+    \vsp@classicshadow{1.3pt,-1.3pt}{(vsp@nw) -- (vsp@ne) -- (vsp@se) -- (vsp@tw) -- cycle}
+    \shade[shading=vsp@classicband] (vsp@nw) -- (vsp@ne) -- (vsp@se) -- (vsp@tw) -- cycle;
+    \vsp@classicshadow{1.3pt,-1.3pt}{(vsp@nw) -- (vsp@tn) -- (vsp@sw) -- cycle}
+    \fill[ClassicMain] (vsp@nw) -- (vsp@tn) -- (vsp@sw) -- cycle;
+    \node[anchor=north west,inner sep=0pt]
+      at ([xshift=.013\paperwidth,yshift=-.015\paperheight]vsp@nw)
+      {\includegraphics[width=.227\paperwidth]{\VSPasset{ShanghaiTech_Name_White.pdf}}};
+  \end{tikzpicture}}
+% A title wider than the slot between the lockup and the right edge wraps
+% once, with a shorter second line so it stays on the sloped quadrilateral;
+% anything longer is scaled to that two-line height.
+\setbeamertemplate{frametitle}{%
+  \sbox\vsp@classictitle{\usebeamerfont{frametitle}\vsp@displaywrap\insertframetitle}%
+  \def\vsp@classicty{.0955}%
+  \ifdim\wd\vsp@classictitle>\vsp@classicslot
+    \sbox\vsp@classictitle{\vbox{\hsize\vsp@classicslot
+      \usebeamerfont{frametitle}\fontsize{13}{15}\selectfont\vsp@displaywrap\raggedleft
+      \parshape 2 \z@ \vsp@classicslot \dimexpr\vsp@classicslot-\vsp@classicshort\relax \vsp@classicshort
+      \insertframetitle\par}}%
+    \ifdim\dimexpr\ht\vsp@classictitle+\dp\vsp@classictitle\relax>30pt
+      \sbox\vsp@classictitle{\resizebox*{!}{30pt}{\usebox\vsp@classictitle}}%
+    \fi
+    \def\vsp@classicty{.086}%
+  \fi
+  \nointerlineskip
+  \begin{tikzpicture}[remember picture,overlay]
+    \coordinate (vsp@t) at ([xshift=-.016\paperwidth,yshift=-\vsp@classicty\paperheight]current page.north east);
+    \foreach \d/\o in {.6pt/.16,1pt/.16,1.4pt/.12}{%
+      \node[anchor=east,inner sep=0pt,text=black,text opacity=\o] at ([xshift=\d,yshift=-\d]vsp@t)
+        {\usebox\vsp@classictitle};}
+    \node[anchor=east,inner sep=0pt,text=white] at (vsp@t) {\usebox\vsp@classictitle};
+  \end{tikzpicture}}
+
+% Page number at the bottom center, clear of the skyline (left) and motto (right).
+\setbeamertemplate{footline}{%
+  \hbox to\paperwidth{\hss
+    \vbox to 9mm{\vss
+      \hbox{\sffamily\bfseries\fontsize{6.5}{8}\selectfont\color{ClassicMain}%
+        \insertframenumber\,\textcolor{ClassicMain!45!white}{/\,\inserttotalframenumber}}%
+      \vskip 2.6mm}\hss}}
+
+% ---- Cover -----------------------------------------------------------------
+\newcommand{\vsp@classiciftext}[2]{\setbox\z@\hbox{#1}\ifdim\wd\z@>\z@ #2\fi}
+% Speaker block: the name in the display face, then the detail and date.
+\newcommand{\vsp@classicspeaker}{%
+  \vsp@classiciftext{\vsp@speakername}{%
+    {\sffamily\bfseries\fontsize{11}{13}\selectfont\color{white}%
+      \vsp@classiciftext{\vsp@speakerlabel}{%
+        \tikz[baseline=(l.base)]\node[draw=white!80,line width=.45pt,rounded corners=1.4pt,
+          inner xsep=2.6pt,inner ysep=1.3pt,text=white,font=\sffamily\bfseries\fontsize{6.2}{7.4}\selectfont]
+          (l) {\vsp@speakerlabel};\hspace{2.2mm}}%
+      \vsp@speakername\par}\vskip1.5pt}%
+  {\sffamily\fontsize{8.5}{11.5}\selectfont\color{white!86}%
+    \vsp@classiciftext{\vsp@speakerdetail}{\vsp@speakerdetail\par}%
+    \vsp@classiciftext{\insertdate}{\insertdate\par}}}
+
+% Title stack of the cover, section and end pages. The title's last baseline
+% sits at y .555, where the pptx 节标题 title box (x .069, w .863, bottom
+% .595) puts it; longer titles grow upward into the free field under the
+% lockup. The second node starts one 23pt step lower, and every gap below it
+% is about the same, so title, subtitle and speaker keep one rhythm.
+\newcommand{\vsp@classicheading}[2]{%
+  \node[anchor=south west,inner sep=0pt,text width=.848\paperwidth,align=flush left,text=white]
+    at ([xshift=.0765\paperwidth,yshift=-.555\paperheight]current page.north west)
+    {\setlength{\parskip}{0pt}\raggedright#1\par\kern-\prevdepth};
+  \node[anchor=base west,inner sep=0pt,text width=.848\paperwidth,align=flush left,text=white]
+    at ([xshift=.0765\paperwidth,yshift=-.555\paperheight-23pt]current page.north west)
+    {\setlength{\parskip}{0pt}#2};}
+\newcommand{\vsp@classicsubtitle}[1]{%
+  {\usebeamerfont{subtitle}\color{white!90}\vsp@displaywrap#1\par}}
+
+\setbeamertemplate{title page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \vsp@classicgradient
+    \vsp@classicheading
+      {{\usebeamerfont{title}\vsp@displaywrap\inserttitle\par}}
+      {\vsp@classiciftext{\insertsubtitle}{\vsp@classicsubtitle{\insertsubtitle}\vskip10pt}%
+       \vsp@classicspeaker}
+  \end{tikzpicture}}
+
+% ---- Section and end pages -------------------------------------------------
+\setbeamertemplate{section page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \vsp@classicgradient
+    \vsp@classicheading
+      {{\usebeamerfont{section title}\vsp@displaywrap\insertsection\par}}
+      {}
+  \end{tikzpicture}}
+
+\renewcommand{\VSPsectionframe}[2]{%
+  \begin{frame}[plain,noframenumbering]
+    \begin{tikzpicture}[remember picture,overlay]
+      \vsp@classicgradient
+      \vsp@classicheading
+        {{\usebeamerfont{section title}\vsp@displaywrap#1\par}}
+        {\vsp@classicsubtitle{#2}}
+    \end{tikzpicture}
+  \end{frame}}
+
+% The footline row sits only here: bottom center, between skyline and motto.
+\newcommand{\vsp@classicfootsep}{\quad\textcolor{white!55}{|}\quad}
+\renewcommand{\VSPendframe}[1]{%
+  \begin{frame}[plain,noframenumbering]
+    \begin{tikzpicture}[remember picture,overlay]
+      \vsp@classicgradient
+      \vsp@classicheading
+        {{\usebeamerfont{end title}Thank You\par}}
+        {\vsp@classicsubtitle{#1}}
+      \node[anchor=south,inner sep=0pt,text width=.44\paperwidth,align=center,text=white!85,
+        font=\sffamily\fontsize{6}{7.5}\selectfont]
+        at ([yshift=2.6mm]current page.south)
+        {\vsp@displaywrap\vsp@footleft
+         \ifx\vsp@footmid\@empty\else\ifx\vsp@footleft\@empty\else\vsp@classicfootsep\fi\vsp@footmid\fi
+         \ifx\vsp@footright\@empty\else
+           \ifx\vsp@footleft\@empty\ifx\vsp@footmid\@empty\else\vsp@classicfootsep\fi
+           \else\vsp@classicfootsep\fi\vsp@footright\fi};
+    \end{tikzpicture}
+  \end{frame}}
+
+% ---- Lists -----------------------------------------------------------------
+\setbeamertemplate{itemize item}{\raise.2ex\hbox{\color{ClassicMain}\rule{.62ex}{.62ex}}}
+\setbeamertemplate{itemize subitem}{\raise.2ex\hbox{\color{ClassicMain!70!white}\rule{.5ex}{.5ex}}}
+\setbeamertemplate{enumerate item}{%
+  \tikz[baseline=(n.base)]\node[fill=ClassicMain,text=white,font=\sffamily\scriptsize\bfseries,
+  minimum size=1.65em,inner sep=0pt] (n) {\insertenumlabel};}
+\setbeamertemplate{sections/subsections in toc}[square]
+
+% ---- Callouts and blocks: square-cut tint with a solid left bar ------------
+\tcbset{
+  vsp@callout/.style={
+    enhanced,sharp corners,boxrule=0pt,leftrule=1.1mm,titlerule=0pt,
+    colframe=#1,colback=#1!5!white,colbacktitle=#1!13!white,
+    coltitle=#1!68!black,coltext=VSPText,
+    fonttitle=\sffamily\bfseries\vspbodyfont,
+    fontupper=\sffamily\vspbodyfont,
+    lefttitle=3mm,righttitle=3mm,toptitle=1.5mm,bottomtitle=1.4mm,
+    left=3mm,right=3mm,top=2mm,bottom=2.1mm,boxsep=0pt,
+    before upper={\setlength{\parskip}{4pt}},
+    before skip=3pt,after skip=8pt
+  },
+}
+\setbeamertemplate{block alerted begin}{\begin{tcolorbox}[vsp@callout=ClassicAlert,title={\insertblocktitle}]}
+\setbeamertemplate{block example begin}{\begin{tcolorbox}[vsp@callout=ClassicExample,title={\insertblocktitle}]}
+\mode<all>
