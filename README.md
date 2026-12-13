@@ -13,6 +13,7 @@ VSP-Beamer 仅维护 Linux。Ubuntu/Debian 是 CI 和发布验证的参考环境
 - GNU Make
 - TeX Live 2022 或更新版本
 - XeLaTeX、Beamer、CTeX、TikZ、`latexmk`
+- Python 3（标准库）与 `mutool`（`mupdf-tools`，用于 `layout-check` 与 PDF 审计）
 - 西文使用 TeX Live 自带的 Latin Modern
 - 中文使用系统安装的 Noto CJK SC（Ubuntu / Debian：`fonts-noto-cjk`）
 
@@ -20,7 +21,7 @@ Ubuntu / Debian：
 
 ```bash
 sudo apt install make latexmk texlive-xetex texlive-lang-chinese texlive-latex-extra \
-  fonts-noto-cjk mupdf-tools poppler-utils imagemagick jq
+  fonts-noto-cjk mupdf-tools poppler-utils imagemagick jq python3
 ```
 
 ## 快速开始
@@ -31,17 +32,23 @@ sudo apt install make latexmk texlive-xetex texlive-lang-chinese texlive-latex-e
 make
 ```
 
-执行严格检查：
+执行严格检查（含 `layout-check` 基线对比与 PDF 审计）：
 
 ```bash
 make check
+```
+
+单独对比 v0.4.0 布局基线（`tutorial-red-shtu`、`tutorial-tech-light`、`tutorial-tech-dark`）：
+
+```bash
+make layout-check
 ```
 
 执行完整发布检查并生成 TDS 包：
 
 ```bash
 make release
-# build/vsp-beamer-0.4.0.tds.tar.gz
+# build/vsp-beamer-0.4.1.tds.tar.gz
 ```
 
 编译单份文稿：
@@ -111,8 +118,8 @@ skills/vsp-beamer/      Agent Skill 入口
 docs/                   开发和主题说明
 build/                  PDF 构建产物，不提交
 .beamer-cache/           LaTeX 中间文件，不提交
-VERSION                 当前运行时 bundle 版本
-scripts/                PDF 审计、更新检查和安装管理器
+VERSION                 当前发行版版本（v0.4.1；主题包自身版本仍为 v0.4.0）
+scripts/                PDF 审计、布局基线对比、更新检查和安装管理器
 ```
 
 ## 模板

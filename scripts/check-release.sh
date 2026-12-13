@@ -20,12 +20,20 @@ grep -Fq "## v$version " CHANGELOG.md || {
   exit 1
 }
 
-while IFS= read -r theme; do
-  grep -Fq "v$version" "$theme" || {
-    echo "Version mismatch in $theme: expected v$version" >&2
+# Tooling-only patches leave the TeX packages byte-for-byte unchanged.
+theme_version=$(<THEME_VERSION)
+[[ "$theme_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ &&
+   "${theme_version%.*}" == "${version%.*}" && ${theme_version##*.} -le ${version##*.} ]] || {
+  echo "Incompatible theme version $theme_version for release $version" >&2
+  exit 1
+}
+for theme in themes/*.sty; do
+  package=$(basename "$theme" .sty)
+  grep -Eq "^\\\\ProvidesPackage\\{$package\\}\\[[0-9/]+ v${theme_version//./[.]}[ ]" "$theme" || {
+    echo "Version mismatch in $theme: expected v$theme_version" >&2
     exit 1
   }
-done < <(find themes -maxdepth 1 -type f -name '*.sty' | sort)
+done
 
 for template in templates/*.tex; do
   snapshot="skills/vsp-beamer/references/templates/$(basename "$template")"
@@ -35,7 +43,9 @@ for template in templates/*.tex; do
   }
 done
 
-bash -n scripts/audit-pdf.sh scripts/check-update.sh scripts/check-release.sh scripts/vsp-beamer
+for script in scripts/*.sh scripts/vsp-beamer; do
+  bash -n "$script"
+done
 
 for forbidden in dist .vspi; do
   [[ ! -e "$forbidden" ]] || {

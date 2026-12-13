@@ -61,18 +61,32 @@ source_url() {
   git -C "$root" config --get remote.origin.url 2>/dev/null || true
 }
 
+# Both layouts flatten the same files. Keep the expected names outside tex/
+# so an installed CLI can detect missing files without a source checkout.
+copy_runtime() {
+  local root="$1" dest="$2" version="$3" manifest="$4" src name
+  mkdir -p "$dest"
+  {
+    printf '%s\0' "$root"/themes/*.sty
+    find "$root/shared-assets" -type f \( -iname '*.png' -o -iname '*.pdf' \
+      -o -iname '*.jpg' -o -iname '*.jpeg' \) -print0
+  } | LC_ALL=C sort -z | while IFS= read -r -d '' src; do
+    name="${src##*/}"
+    [[ ! -e "$dest/$name" ]] || die "duplicate runtime filename: $name ($src)"
+    cp "$src" "$dest/$name"
+    printf '%s\0' "$name"
+  done > "$manifest"
+  printf '%s\n' "$version" > "$dest/vsp-beamer.version"
+  printf '%s\0' vsp-beamer.version >> "$manifest"
+}
+
 stage_release() {
   local root="$1" release="$2" version="$3" url="$4"
-  local asset
-  mkdir -p "$release/tex" "$release/bin" "$release/doc"
-  cp "$root"/themes/*.sty "$release/tex/"
-  while IFS= read -r -d '' asset; do
-    cp "$asset" "$release/tex/"
-  done < <(find "$root/shared-assets" -type f \( -name '*.png' -o -name '*.pdf' \) -print0)
+  mkdir -p "$release/bin" "$release/doc"
+  copy_runtime "$root" "$release/tex" "$version" "$release/doc/runtime.manifest"
   cp "$root/scripts/vsp-beamer" "$release/bin/vsp-beamer"
   chmod 755 "$release/bin/vsp-beamer"
   cp "$root/README.md" "$root/CHANGELOG.md" "$root/LICENSE" "$root/THIRD_PARTY_ASSETS.md" "$root/VERSION" "$release/doc/"
-  printf '%s\n' "$version" > "$release/tex/vsp-beamer.version"
   printf '%s\n' "$url" > "$release/source-url"
 }
 
@@ -125,7 +139,7 @@ install_from() {
   stage_release "$root" "$release" "$version" "$url"
   ensure_public_links "$home" "$state" "$bindir"
   switch_release "$state" "$release"
-  if ! verify_install true; then
+  if ! verify_install; then
     if [[ -L "$state/previous" ]]; then
       switch_release "$state" "$(readlink -f "$state/previous")"
     else
@@ -154,36 +168,32 @@ installed_version() {
   tr -d '[:space:]' < "$release/tex/vsp-beamer.version"
 }
 
-verify_install() {
-  local compile="${1:-true}" home release tmp log file
-  home="$(texmf_home)"
+verify_install() (
+  local home release manifest file found theme
+  home="$(texmf_home)" || return 1
   release="$(current_release)" || { printf '%s: not installed\n' "$PROGRAM" >&2; return 1; }
-  for file in \
-    beamerthemeVSP.sty beamerthemetutorial-red-shtu.sty beamerthemetutorial-red-no-shtu.sty \
-    beamerthemetutorial-purple.sty beamerthemetutorial-nailong.sty \
-    beamerthemereport-red-shtu.sty beamerthemereport-red-no-shtu.sty beamerthemepresentation.sty \
-    beamerthemepresentation-blackred.sty beamerthemepresentation-bluepink.sty \
-    beamerthemepresentation-lightred.sty \
-    beamerthemeclassic-shtu.sty shanghaitech-skyline-red.pdf \
-    beamerthemetutorial-tech.sty beamerthemetutorial-tech-dark.sty beamerthemetutorial-tech-light.sty tech-dark-cover.pdf \
-    beamerthemereport-nailong.sty shanghaitech-master.pdf shanghaitech-master-white.pdf \
-    ShanghaiTech_Logo.pdf ShanghaiTech_Logo_White.pdf ShanghaiTech_Name.pdf \
-    ShanghaiTech_Name_White.pdf nailong-bg.pdf; do
-    local found
-    found="$(TEXMFHOME="$home" kpsewhich "$file" || true)"
-    [[ -n "$found" && "$(readlink -f "$found")" == "$release"/* ]] || {
-      printf '%s: Kpathsea lookup failed for %s\n' "$PROGRAM" "$file" >&2
-      return 1
-    }
-  done
-  [[ "$compile" == true ]] || return 0
+  export TEXMFHOME="$home"
+  tmp="$(mktemp -d)" || return 1
+  trap 'rm -rf -- "$tmp"' EXIT
+  cd "$tmp" || return 1
+  manifest="$release/doc/runtime.manifest"
+  if [[ ! -e "$manifest" ]]; then
+    # Rollback targets installed before manifests were introduced.
+    manifest="$PWD/legacy.manifest"
+    find "$release/tex" -maxdepth 1 -type f -printf '%f\0' > "$manifest" || return 1
+  fi
+  [[ -s "$manifest" ]] || die "empty runtime manifest: $manifest"
+  while IFS= read -r -d '' file; do
+    if ! found="$(kpsewhich "$file")" || [[ ! -f "$found" || "$(readlink -f "$found")" != "$release/tex/$file" ]]; then
+      die "Kpathsea lookup failed for $file (found: ${found:-none}, expected: $release/tex/$file)"
+    fi
+  done < "$manifest" || return 1
   command -v latexmk >/dev/null 2>&1 || die "latexmk is required for verification"
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "${tmp:-}"' RETURN
-  cat > "$tmp/verify.tex" <<'EOF'
+  for theme in tutorial-red-shtu tutorial-tech-light tutorial-tech-dark; do
+    cat > "$theme.tex" <<EOF || return 1
 \documentclass[aspectratio=169,10pt]{beamer}
 \usepackage[UTF8,fontset=none]{ctex}
-\usetheme{tutorial-red-shtu}
+\usetheme{$theme}
 \title{VSP-Beamer Installation Check}
 \VSPsetspeaker{VSP-Beamer}{仓库外用户级安装验证}
 \begin{document}
@@ -195,15 +205,14 @@ verify_install() {
 \VSPendframe{Installation verified}
 \end{document}
 EOF
-  log="$tmp/latexmk.log"
-  if ! (cd "$tmp" && TEXMFHOME="$home" latexmk -xelatex -interaction=nonstopmode \
-      -halt-on-error -file-line-error verify.tex >"$log" 2>&1); then
-    sed -n '1,220p' "$log" >&2
-    return 1
-  fi
-  [[ -s "$tmp/verify.pdf" ]] || return 1
+    if ! latexmk -xelatex -interaction=nonstopmode -halt-on-error -file-line-error \
+        "$theme.tex" >"$theme.log.latexmk" 2>&1 || [[ ! -s "$theme.pdf" ]]; then
+      tail -n 100 "$theme.log.latexmk" >&2
+      die "installation compile failed for $theme"
+    fi
+  done
   printf 'VSP-Beamer v%s installation verified.\n' "$(installed_version)"
-}
+)
 
 show_status() {
   local home state release version previous="none"
@@ -233,7 +242,7 @@ rollback_install() {
   [[ -d "$previous" ]] || die "previous release no longer exists: $previous"
   ln -sfn "$current" "$state/previous"
   switch_release "$state" "$previous"
-  verify_install true || die "rollback verification failed"
+  verify_install || die "rollback verification failed"
   printf 'Rolled back to VSP-Beamer v%s.\n' "$(installed_version)"
 }
 
@@ -251,8 +260,8 @@ uninstall_runtime() {
   printf 'Removed VSP-Beamer from %s.\n' "$home"
 }
 
-update_runtime() {
-  local from="" home release url tmp
+update_runtime() (
+  local from="" release url
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --from) [[ $# -ge 2 ]] || die "--from requires a path"; from="$2"; shift 2 ;;
@@ -263,38 +272,33 @@ update_runtime() {
     install_from "$from"
     return
   fi
-  home="$(texmf_home)"
   release="$(current_release)" || die "not installed; run make install from a checkout first"
   url="$(<"$release/source-url")"
   [[ -n "$url" ]] || die "no source remote is configured; use vsp-beamer update --from /path/to/clone"
   command -v git >/dev/null 2>&1 || die "git is required for remote updates"
   tmp="$(mktemp -d)"
-  trap 'rm -rf "${tmp:-}"' RETURN
+  trap 'rm -rf -- "$tmp"' EXIT
   timeout "${VSP_UPDATE_TIMEOUT:-30}" git clone --depth=1 "$url" "$tmp/source"
   install_from "$tmp/source"
-}
+)
 
-package_tds() {
-  local root="$1" output="$2" version stage asset
+package_tds() (
+  local root="$1" output="$2" version
   root="$(cd "$root" && pwd)"
   validate_source "$root"
   version="$(source_version "$root")"
   [[ -n "$output" ]] || output="$root/build/vsp-beamer-${version}.tds.tar.gz"
   mkdir -p "$(dirname "$output")"
   stage="$(mktemp -d)"
-  trap 'rm -rf "${stage:-}"' RETURN
-  mkdir -p "$stage/tex/latex/vsp-beamer" \
-    "$stage/scripts/vsp-beamer" "$stage/doc/latex/vsp-beamer"
-  cp "$root"/themes/*.sty "$stage/tex/latex/vsp-beamer/"
-  while IFS= read -r -d '' asset; do
-    cp "$asset" "$stage/tex/latex/vsp-beamer/"
-  done < <(find "$root/shared-assets" -type f \( -name '*.png' -o -name '*.pdf' \) -print0)
+  trap 'rm -rf -- "$stage"' EXIT
+  mkdir -p "$stage/scripts/vsp-beamer" "$stage/doc/latex/vsp-beamer"
+  copy_runtime "$root" "$stage/tex/latex/vsp-beamer" "$version" \
+    "$stage/doc/latex/vsp-beamer/runtime.manifest"
   cp "$root/scripts/vsp-beamer" "$stage/scripts/vsp-beamer/"
   cp "$root/README.md" "$root/CHANGELOG.md" "$root/LICENSE" "$root/THIRD_PARTY_ASSETS.md" "$root/VERSION" "$stage/doc/latex/vsp-beamer/"
-  printf '%s\n' "$version" > "$stage/tex/latex/vsp-beamer/vsp-beamer.version"
   tar -C "$stage" -czf "$output" .
   printf '%s\n' "$output"
-}
+)
 
 command="${1:-}"
 [[ -n "$command" ]] || { usage; exit 2; }
@@ -308,7 +312,7 @@ case "$command" in
     ;;
   update) update_runtime "$@" ;;
   status) [[ $# -eq 0 ]] || die "status takes no options"; show_status ;;
-  verify) [[ $# -eq 0 ]] || die "verify takes no options"; verify_install true ;;
+  verify) [[ $# -eq 0 ]] || die "verify takes no options"; verify_install ;;
   rollback) [[ $# -eq 0 ]] || die "rollback takes no options"; rollback_install ;;
   uninstall) [[ $# -eq 0 ]] || die "uninstall takes no options"; uninstall_runtime ;;
   package)

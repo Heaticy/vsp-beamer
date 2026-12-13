@@ -2,6 +2,12 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.4.1 - 2026-12-13
+
+- Add `make layout-check` (using Python 3 stdlib and `mutool`) to compare `tutorial-red-shtu`, `tutorial-tech-light`, and `tutorial-tech-dark` page-by-page against the v0.4.0 baseline across text, glyph coordinates, font sizes, line breaks, and raster rendering (strict match under the same toolchain), and integrate it into `make check`.
+- Unify runtime assets and installation verification, improve incremental builds, and fix script checks.
+- Keep `.sty` and `.tex` templates unchanged; theme packages remain at `v0.4.0` while the release is `v0.4.1`.
+
 ## v0.4.0 - 2026-12-09
 
 - Breaking: rename `tutorial-red` to `tutorial-red-no-shtu` and `report-red` to `report-red-no-shtu`.

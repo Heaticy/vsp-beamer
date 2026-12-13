@@ -8,10 +8,11 @@ PACKAGE ?= build/vsp-beamer-$(VERSION).tds.tar.gz
 
 DOCUMENTS := $(shell find templates practice -type f -name '*.tex' -exec grep -l '\\documentclass' {} + | sort)
 PDFS := $(patsubst %.tex,build/%.pdf,$(DOCUMENTS))
-THEME_FILES := $(shell find themes -type f \( -name '*.sty' -o -name '*.md' \))
-ASSET_FILES := $(shell find shared-assets practice -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.jpeg' -o -name '*.pdf' \))
+PROJECT_FILES := $(shell find templates practice themes shared-assets -type f ! -name '*.md')
+cache_base = .beamer-cache/$(1)/$(notdir $(1))
+LOGS := $(foreach stem,$(basename $(DOCUMENTS)),$(call cache_base,$(stem)).log)
 
-.PHONY: all build audit check release-check release render list clean update-check package install status verify-install uninstall rollback upgrade
+.PHONY: all build audit check layout-check release-check release render list clean update-check package install status verify-install uninstall rollback upgrade
 
 all: update-check build
 
@@ -23,13 +24,28 @@ build: $(PDFS)
 list:
 	@printf '%s\n' $(DOCUMENTS)
 
+# Normalize absolute and relative recorder inputs to project-relative paths.
+define read_inputs
+awk -v root="$(CURDIR)/" '/^INPUT / {
+	path = substr($$0, 7);
+	if (index(path, root) == 1) path = substr(path, length(root) + 1);
+	sub(/^\.\//, "", path);
+	if (path !~ /^\/|[[:space:]]/ && !seen[path]++) print path;
+}' "$(1)"
+endef
+
+# Only existing source-tree inputs count. A missing, empty or source-only
+# recorder falls back to the full set until latexmk records dependencies.
+fls_inputs = $(if $(wildcard $(1)),$(filter $(PROJECT_FILES),$(shell $(call read_inputs,$(1)))))
+recorded_deps = $(filter-out $(1).tex,$(call fls_inputs,$(call cache_base,$(1)).fls))
+
 .SECONDEXPANSION:
-build/%.pdf: %.tex $(THEME_FILES) $(ASSET_FILES) $$(wildcard $$(dir $$*)*.tex)
+build/%.pdf: %.tex $$(or $$(call recorded_deps,$$*),$$(PROJECT_FILES))
 	@mkdir -p ".beamer-cache/$*" "$(dir $@)"
 	@echo "[xelatex] $<"
 	@TEXINPUTS="$(TEXINPUTS_ENV)" $(LATEXMK) $(LATEXMK_FLAGS) \
 		-outdir=".beamer-cache/$*" "$<"
-	@cp ".beamer-cache/$*/$(notdir $(basename $<)).pdf" "$@"
+	@cp "$(call cache_base,$*).pdf" "$@"
 	@echo "  -> $@"
 
 audit: build
@@ -38,14 +54,15 @@ audit: build
 release-check:
 	@./scripts/check-release.sh
 
-check: release-check build
+layout-check: build/templates/tutorial-red-shtu.pdf build/templates/tutorial-tech-dark.pdf build/templates/tutorial-tech-light.pdf
+	@python3 scripts/check-layout.py
+
+check: release-check build layout-check
 	@set -euo pipefail; \
 	pattern='Overfull|Missing character|LaTeX Error|LaTeX Font Warning|Package .* Warning|Class beamer Warning'; \
-	failed=0; \
-	while IFS= read -r log; do \
-		if grep -En "$$pattern" "$$log"; then failed=1; fi; \
-	done < <(find .beamer-cache -type f -name '*.log' | sort); \
-	if [[ $$failed -ne 0 ]]; then \
+	status=0; \
+	grep -HEn "$$pattern" $(LOGS) || status=$$?; \
+	if [[ $$status -ne 1 ]]; then \
 		echo 'VSP-Beamer check failed.' >&2; exit 1; \
 	fi; \
 	echo 'All VSP-Beamer documents compiled without overflow, missing glyphs, font warnings, or package warnings.'
@@ -68,7 +85,7 @@ render:
 	cp "$$build_dir/$$(basename "$$rel").pdf" "$$output"; \
 	echo "$$output"
 
-package:
+package: release-check
 	@./scripts/vsp-beamer package --output "$(PACKAGE)"
 
 install:
