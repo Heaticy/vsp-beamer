@@ -1,0 +1,32 @@
+\mode<presentation>
+\usefonttheme{professionalfonts}
+\useinnertheme{rectangles}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.72cm,text margin right=0.72cm}
+
+\ifvsp@shtu
+  \setbeamertemplate{background}{%
+    \includegraphics[width=\paperwidth,height=\paperheight]{\VSPasset{shanghaitech-master.pdf}}%
+  }
+  \setbeamercolor{normal text}{fg=VSPText}
+  \setbeamercolor{frametitle}{fg=VSPAccent}
+\else
+  \setbeamercolor{normal text}{fg=VSPText,bg=white}
+  \setbeamercolor{frametitle}{fg=VSPAccent,bg=white}
+\fi
+
+\setbeamercolor{structure}{fg=VSPAccent}
+\setbeamercolor{alerted text}{fg=VSPAccent}
+\setbeamercolor{title}{fg=VSPAccent}
+\setbeamercolor{subtitle}{fg=VSPAccent}
+\setbeamercolor{section page}{fg=white,bg=VSPPrimary}
+\setbeamercolor{block title}{fg=white,bg=VSPPrimary}
+\setbeamercolor{block body}{fg=VSPText,bg=VSPSoft!58!white}
+\setbeamercolor{block title alerted}{fg=white,bg=VSPAccent}
+\setbeamercolor{block body alerted}{fg=VSPText,bg=VSPCodeBackground}
+\setbeamercolor{block title example}{fg=white,bg=VSPGreen}
+\setbeamercolor{block body example}{fg=VSPText,bg=VSPGreen!10!white}
+\setbeamercolor{itemize item}{fg=VSPAccent}
+\setbeamercolor{itemize subitem}{fg=VSPAccent!70!white}
+\setbeamercolor{enumerate item}{fg=white,bg=VSPPrimary}
+\setbeamercolor{caption name}{fg=VSPAccent}

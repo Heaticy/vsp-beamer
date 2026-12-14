@@ -16,6 +16,15 @@ LOGS := $(foreach stem,$(basename $(DOCUMENTS)),$(call cache_base,$(stem)).log)
 
 all: update-check build
 
+.PHONY: sync-sources check-sources
+
+sync-sources:
+	@python3 scripts/sync-sources.py --write
+
+check-sources:
+	@python3 scripts/sync-sources.py
+
+
 update-check:
 	@./scripts/check-update.sh || true
 
@@ -40,7 +49,7 @@ fls_inputs = $(if $(wildcard $(1)),$(filter $(PROJECT_FILES),$(shell $(call read
 recorded_deps = $(filter-out $(1).tex,$(call fls_inputs,$(call cache_base,$(1)).fls))
 
 .SECONDEXPANSION:
-build/%.pdf: %.tex $$(or $$(call recorded_deps,$$*),$$(PROJECT_FILES))
+build/%.pdf: %.tex $$(or $$(call recorded_deps,$$*),$$(PROJECT_FILES)) | check-sources
 	@mkdir -p ".beamer-cache/$*" "$(dir $@)"
 	@echo "[xelatex] $<"
 	@TEXINPUTS="$(TEXINPUTS_ENV)" $(LATEXMK) $(LATEXMK_FLAGS) \
@@ -70,7 +79,7 @@ check: release-check build layout-check
 
 release: check package
 
-render:
+render: check-sources
 	@if [[ -z "$(INPUT)" ]]; then \
 		echo 'Usage: make render INPUT=path/to/slides.tex [OUTPUT=/tmp/slides.pdf]' >&2; exit 2; \
 	fi

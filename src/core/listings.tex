@@ -1,0 +1,47 @@
+\lstdefinestyle{vsp}{
+  basicstyle=\ttfamily\vspcodefont,
+  backgroundcolor=\color{VSPCodeBackground},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{VSPGreen},
+  stringstyle=\color{VSPOrange},
+  numberstyle=\fontsize{4.5}{5.5}\selectfont\color{VSPMuted},
+  numbers=left,
+  numbersep=7pt,
+  frame=single,
+  rulecolor=\color{VSPPrimary!45!white},
+  framerule=.4pt,
+  framesep=6pt,
+  showstringspaces=false,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true
+}
+\lstset{style=vsp}
+
+% Keep the minimus-code colors and defaults, but use the font's actual glyph
+% advances (including full-width CJK) rather than fixed 0.5em cells.
+\lstset{
+  basicstyle=\ttfamily,
+  keywordstyle=\bfseries\color{blue},
+  ndkeywordstyle=\bfseries\color{VSPAccent},
+  commentstyle=\color{red},
+  stringstyle=\color{magenta},
+  numbers=left,
+  numberstyle=\tiny\ttfamily,
+  showspaces=false,
+  showstringspaces=false,
+  captionpos=t,
+  frame=lrtb,
+  breaklines=true,
+  tabsize=4
+}
+
+% minimus-code parity (https://github.com/liyuxuan3003/minimus): per-language
+% styles paint identifiers dark green on top of the vsp base style. Selecting
+% a language style only adds keys, so the vsp visuals stay in effect.
+\lstdefinestyle{bash}{language=bash}
+\lstdefinestyle{c}{language=C,identifierstyle=\color{black!50!green}}
+\lstdefinestyle{cpp}{language=C++,identifierstyle=\color{black!50!green}}
+\lstdefinestyle{python}{language=Python,identifierstyle=\color{black!50!green}}
+\lstdefinestyle{latex}{language=[LaTeX]TeX}
+\lstdefinestyle{plain}{}

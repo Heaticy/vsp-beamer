@@ -1,0 +1,42 @@
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.92cm,dp=0.20cm,leftskip=0.72cm,rightskip=0.72cm]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+  \begin{tikzpicture}[remember picture,overlay]
+    \ifvsp@shtu
+      \draw[VSPAccent,line width=0.55pt] ([xshift=0.72cm,yshift=-1.11cm]current page.north west)
+        -- ([xshift=.70\paperwidth,yshift=-1.11cm]current page.north west);
+    \else
+      \draw[VSPAccent,line width=0.55pt] ([xshift=0.72cm,yshift=-1.11cm]current page.north west)
+        -- ([xshift=-0.72cm,yshift=-1.11cm]current page.north east);
+    \fi
+  \end{tikzpicture}%
+}
+
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \ifvsp@shtu
+    % The shtu background image carries artwork in the bottom corners, so the
+    % three-slot row would be occluded; it renders on the end frame only.
+    \hbox{%
+      \begin{beamercolorbox}[wd=\paperwidth,ht=0.31cm,dp=0.20cm,center]{footline}%
+        \tikz[baseline=(p.base)]\node[draw=VSPAccent,text=VSPMuted,rounded corners=1.3pt,
+        inner xsep=4pt,inner ysep=1.5pt,font=\usebeamerfont{page number}] (p)
+        {\insertframenumber\,/\,\inserttotalframenumber};
+      \end{beamercolorbox}%
+    }
+  \else
+    \hbox{%
+      \begin{beamercolorbox}[wd=.38\paperwidth,ht=0.31cm,dp=0.10cm,leftskip=.72cm]{footline}%
+        \color{VSPMuted}\usebeamerfont{footline}\vsp@footleft
+      \end{beamercolorbox}%
+      \begin{beamercolorbox}[wd=.24\paperwidth,ht=0.31cm,dp=0.10cm,center]{footline}%
+        \color{VSPMuted}\usebeamerfont{footline}\vsp@footmid
+      \end{beamercolorbox}%
+      \begin{beamercolorbox}[wd=.38\paperwidth,ht=0.31cm,dp=0.10cm,rightskip=.72cm plus1fil]{footline}%
+        \hfill\color{VSPMuted}\usebeamerfont{footline}\vsp@footright
+      \end{beamercolorbox}%
+    }
+  \fi
+}

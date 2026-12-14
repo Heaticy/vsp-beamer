@@ -2,6 +2,13 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.5.0 - 2026-12-14
+
+- Split the shared core theme into `src/core/*.tex` as the single editing source of truth, assembled into the committed `themes/beamerthemeVSP.sty` in the fixed order defined by `scripts/sync-sources.py`; other theme entries remain unchanged.
+- Designate `templates/*.tex` as the source of truth for `skills/vsp-beamer/references/templates/*.tex` snapshots.
+- Add `make sync-sources` to explicitly regenerate `themes/beamerthemeVSP.sty` and Skill template snapshots; `make check` and packaging fail on out-of-sync files without overwriting them.
+- Preserve single-file `beamerthemeVSP.sty` distribution and existing layout baselines.
+
 ## v0.4.1 - 2026-12-13
 
 - Add `make layout-check` (using Python 3 stdlib and `mutool`) to compare `tutorial-red-shtu`, `tutorial-tech-light`, and `tutorial-tech-dark` page-by-page against the v0.4.0 baseline across text, glyph coordinates, font sizes, line breaks, and raster rendering (strict match under the same toolchain), and integrate it into `make check`.

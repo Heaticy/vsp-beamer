@@ -1,0 +1,71 @@
+\setbeamertemplate{title page}{%
+  \ifvsp@shtu\ifvsp@report
+    \begin{tikzpicture}[remember picture,overlay]
+      % Report cover on the ShanghaiTech master background: the red lockup stays
+      % top-right and the skyline/motto along the bottom, so the report family's
+      % centered title block, speaker and date sit in the free field between them.
+      \node[fill=VSPPrimary,text=white,rounded corners=5pt,text width=.82\paperwidth,
+        minimum height=.29\paperheight,align=center,inner sep=12pt]
+        at ([yshift=.55cm]current page.center) {\usebeamerfont{title}\vsp@displaywrap\inserttitle\\[4pt]
+        {\usebeamerfont{subtitle}\vsp@displaywrap\insertsubtitle}};
+      \node[align=left,text=VSPText] at ([yshift=-1.65cm]current page.center)
+        {\VSPspeakerblock};
+      \node[text=VSPMuted] at ([yshift=1.15cm]current page.south)
+        {\usebeamerfont{date}\insertdate};
+    \end{tikzpicture}%
+  \else
+    \begin{tikzpicture}[remember picture,overlay]
+      % Marp cover_e: white left field with a diagonal primary-color right field.
+      \fill[white] (current page.south west) rectangle (current page.north east);
+      \fill[VSPPrimary] ([xshift=.83\paperwidth]current page.north west) --
+        (current page.north east) -- (current page.south east) --
+        ([xshift=.645\paperwidth]current page.south west) -- cycle;
+      \node[anchor=north west,fill=VSPPrimary,minimum width=1.25cm,minimum height=1.25cm,inner sep=.06cm]
+        at ([xshift=1.00cm]current page.north west)
+        {\includegraphics[width=1.125cm]{\VSPasset{ShanghaiTech_Logo_White.pdf}}};
+      \node[anchor=north west,text width=.66\paperwidth,align=left,text=VSPAccent,inner sep=0pt]
+        at ([xshift=.875cm,yshift=-1.725cm]current page.north west)
+        {\usebeamerfont{title}\inserttitle};
+      \node[anchor=north west,text width=.66\paperwidth,align=left,text=VSPAccent,inner sep=0pt]
+        at ([xshift=.875cm,yshift=-2.65cm]current page.north west)
+        {\usebeamerfont{subtitle}\insertsubtitle};
+      \node[anchor=south west,inner sep=0pt]
+        at ([xshift=.875cm,yshift=.70cm]current page.south west) {\VSPspeakerblock};
+      \node[anchor=south east,inner sep=0pt] at ([xshift=-.30cm]current page.south east)
+        {\includegraphics[width=4.50cm,height=1.50cm,keepaspectratio]{\VSPasset{ShanghaiTech_Name_White.pdf}}};
+    \end{tikzpicture}%
+  \fi
+  \else\ifvsp@report
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[white] (current page.south west) rectangle (current page.north east);
+      \node[fill=VSPPrimary,text=white,rounded corners=5pt,text width=.82\paperwidth,
+        minimum height=.29\paperheight,align=center,inner sep=12pt]
+        at ([yshift=.75cm]current page.center) {\usebeamerfont{title}\inserttitle\\[4pt]
+        {\usebeamerfont{subtitle}\insertsubtitle}};
+      \node[align=left,text=VSPText] at ([yshift=-1.45cm]current page.center)
+        {\VSPspeakerblock};
+      \node[text=VSPMuted] at ([yshift=.42cm]current page.south)
+        {\usebeamerfont{date}\insertdate};
+    \end{tikzpicture}%
+  \else
+    \begin{tikzpicture}[remember picture,overlay]
+      \fill[white] (current page.south west) rectangle (current page.north east);
+      \fill[VSPPrimary] ([xshift=-.29\paperwidth]current page.north east) --
+        (current page.north east) -- (current page.south east) --
+        ([xshift=-.18\paperwidth]current page.south east) -- cycle;
+      \node[anchor=west,text width=.63\paperwidth,align=left,text=VSPAccent]
+        at ([xshift=.82cm,yshift=.72cm]current page.west)
+        {\usebeamerfont{title}\inserttitle\\[7pt]{\usebeamerfont{subtitle}\insertsubtitle}};
+      \node[anchor=south west,align=left,text=VSPText,inner sep=0pt]
+        at ([xshift=.84cm,yshift=.60cm]current page.south west)
+        {\VSPspeakerblock};
+      \ifvsp@nailong
+        \node[anchor=south east,inner sep=0pt] at ([xshift=-.28cm,yshift=.2cm]current page.south east)
+          {\includegraphics[height=.43\paperheight]{\VSPasset{nailong-wave.png}}};
+      \fi
+    \end{tikzpicture}%
+  \fi\fi
+}
+
+\newcommand{\VSPtitleframe}{%
+  \begin{frame}[plain,noframenumbering]\titlepage\end{frame}}

@@ -1,0 +1,31 @@
+\newcommand{\VSPendframe}[1]{%
+  \begin{frame}[plain,noframenumbering]
+    \begin{tikzpicture}[remember picture,overlay]
+      \ifvsp@shtu
+        % Marp lastpage: a centered primary band with white display title.
+        \fill[white] (current page.south west) rectangle (current page.north east);
+        \fill[VSPPrimary] ([yshift=-.20\paperheight]current page.north west) --
+          ([yshift=-.20\paperheight]current page.north east) --
+          ([yshift=-.60\paperheight]current page.north east) --
+          ([yshift=-.60\paperheight]current page.north west) -- cycle;
+        \node[text=white,align=center] at ([yshift=.10\paperheight]current page.center)
+          {\usebeamerfont{end title}Thank You};
+        \node[text=VSPText,align=center,text width=.88\paperwidth] at ([yshift=.10\paperheight]current page.south)
+          {\usebeamerfont{end subtitle}#1};
+        \def\vsp@endfootcolor{VSPMuted}%
+      \else
+        \fill[VSPPrimary] (current page.south west) rectangle (current page.north east);
+        \node[text=white] at ([yshift=.25cm]current page.center)
+          {\usebeamerfont{end title}Thank You};
+        \node[text=white!82] at ([yshift=-.52cm]current page.center)
+          {\usebeamerfont{end subtitle}#1};
+        \def\vsp@endfootcolor{white!82}%
+      \fi
+      \node[anchor=south west,inner sep=0pt,text=\vsp@endfootcolor,font=\usebeamerfont{footline}]
+        at ([xshift=.72cm,yshift=.10cm]current page.south west) {\vsp@footleft};
+      \node[anchor=south,inner sep=0pt,text=\vsp@endfootcolor,font=\usebeamerfont{footline}]
+        at ([yshift=.10cm]current page.south) {\vsp@footmid};
+      \node[anchor=south east,inner sep=0pt,text=\vsp@endfootcolor,font=\usebeamerfont{footline}]
+        at ([xshift=-.72cm,yshift=.10cm]current page.south east) {\vsp@footright};
+    \end{tikzpicture}
+  \end{frame}}

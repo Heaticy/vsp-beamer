@@ -1,0 +1,40 @@
+\IfFontExistsTF{Noto Serif CJK SC}{}{%
+  \PackageError{beamerthemeVSP}{Noto CJK system fonts were not found}
+    {Install the Noto CJK font package (for example, fonts-noto-cjk on Debian/Ubuntu).}%
+}
+\ifvsp@sanscjk
+  % Inferred bold can resolve to Black; use the same CJK faces in prose and code.
+  \setCJKmainfont[BoldFont={Noto Sans CJK SC Bold},AutoFakeSlant=0.18]{Noto Sans CJK SC}
+  \setCJKsansfont[BoldFont={Noto Sans CJK SC Bold},AutoFakeSlant=0.18]{Noto Sans CJK SC}
+  \setCJKmonofont[BoldFont={Noto Sans CJK SC Bold},AutoFakeSlant=0.18]{Noto Sans CJK SC}
+\else
+  \setCJKmainfont[AutoFakeSlant=0.18]{Noto Serif CJK SC}
+  \setCJKsansfont[AutoFakeSlant=0.18]{Noto Sans CJK SC}
+  \setCJKmonofont[AutoFakeSlant=0.18]{Noto Sans Mono CJK SC}
+\fi
+
+\ifvsp@balancedlines
+  % Finite edge glue lets TeX penalize a nearly empty last line. Narrow
+  % measures keep ordinary ragged alignment, where there is no room to rebalance.
+  \newcommand\vsp@rigidspaces{%
+    \spaceskip=\fontdimen\tw@\font\@minus\fontdimen4\font\relax}
+  \let\vsp@alignedspaces\@empty
+  \AddToHook{selectfont}{\vsp@alignedspaces}
+  \newcommand\vsp@rigidalignment{%
+    \hyphenpenalty\@M \thickmuskip=5mu \medmuskip=4mu minus 4mu\relax
+    \xeCJKsetup{CJKglue={\hskip\z@}}%
+    \let\vsp@alignedspaces\vsp@rigidspaces\vsp@alignedspaces}
+  \DeclareRobustCommand\raggedright{%
+    \let\\\@centercr \leftskip\z@skip \parindent\z@
+    \ifdim\linewidth>10em
+      \@rightskip\z@\@plus3em
+      \parfillskip=\z@\@plus\dimexpr\linewidth-7em\relax
+    \else
+      \@rightskip\@flushglue \parfillskip\@flushglue
+    \fi
+    \rightskip\@rightskip \vsp@rigidalignment}
+  \DeclareRobustCommand\centering{%
+    \let\\\@centercr \leftskip\z@\@plus.5\hsize \rightskip\leftskip
+    \finalhyphendemerits\z@ \parindent\z@ \parfillskip\z@skip
+    \vsp@rigidalignment}
+\fi

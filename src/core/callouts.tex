@@ -1,0 +1,54 @@
+\tcbset{
+  vsp@callout/.style={
+    enhanced,
+    colback=white,
+    colframe=#1!28!white,
+    colbacktitle=#1!11!white,
+    coltitle=#1,
+    coltext=VSPText,
+    boxrule=0.55pt,
+    titlerule=0.45pt,
+    titlerule style={#1!18!white},
+    arc=1.5mm,
+    outer arc=1.5mm,
+    fonttitle=\sffamily\bfseries\vspbodyfont,
+    fontupper=\rmfamily\vspbodyfont,
+    lefttitle=3mm,righttitle=3mm,toptitle=1.7mm,bottomtitle=1.6mm,
+    left=3mm,right=3mm,top=2.1mm,bottom=2.2mm,
+    boxsep=0pt,
+    before upper={\setlength{\parskip}{4pt}},
+    before skip=3pt,after skip=8pt
+  },
+}
+\newtcolorbox{vspcallout}[2][VSPPrimary]{vsp@callout=#1,title={#2}}
+\setbeamertemplate{block begin}{\begin{tcolorbox}[vsp@callout=VSPCalloutDefault,title={\insertblocktitle}]}
+\setbeamertemplate{block end}{\end{tcolorbox}}
+\setbeamertemplate{block alerted begin}{\begin{tcolorbox}[vsp@callout=VSPCalloutRed,title={\insertblocktitle}]}
+\setbeamertemplate{block alerted end}{\end{tcolorbox}}
+\setbeamertemplate{block example begin}{\begin{tcolorbox}[vsp@callout=VSPGreen,title={\insertblocktitle}]}
+\setbeamertemplate{block example end}{\end{tcolorbox}}
+
+\newenvironment{vspquote}[1]
+  {\begin{vspcallout}[VSPCalloutDefault]{#1}}
+  {\end{vspcallout}}
+\newenvironment{vspquoteblue}[1]
+  {\begin{vspcallout}[VSPCalloutBlue]{#1}}
+  {\end{vspcallout}}
+\newenvironment{vspquotered}[1]
+  {\begin{vspcallout}[VSPCalloutRed]{#1}}
+  {\end{vspcallout}}
+\newenvironment{vspquotegreen}[1]
+  {\begin{vspcallout}[VSPCalloutGreen]{#1}}
+  {\end{vspcallout}}
+\newenvironment{vspquotepurple}[1]
+  {\begin{vspcallout}[VSPCalloutPurple]{#1}}
+  {\end{vspcallout}}
+\newenvironment{vspquoteblack}[1]
+  {\begin{vspcallout}[VSPCalloutBlack]{#1}}
+  {\end{vspcallout}}
+\newenvironment{vspquoteyellow}[1]
+  {\begin{vspcallout}[VSPCalloutYellow]{#1}}
+  {\end{vspcallout}}
+
+\newcommand{\vspaccent}[1]{{\color{VSPAccent}\bfseries #1}}
+\newcommand{\vspmuted}[1]{{\color{VSPMuted}#1}}

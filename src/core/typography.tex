@@ -1,0 +1,43 @@
+% Preset typography translated from the VSP-Marp 1280x720 canvas.
+% A 1280px Marp page exports to the 453.543pt Beamer page width.
+\newcommand{\vspbodyfont}{\fontsize{8.86}{12.85}\selectfont}
+\newcommand{\vspdisplayfont}{\fontsize{19.49}{23.38}\selectfont}
+\newcommand{\vspsubtitlefont}{\fontsize{14.88}{17.85}\selectfont}
+\newcommand{\vspheadingfont}{\fontsize{13.47}{16.16}\selectfont}
+\newcommand{\vspsubheadingfont}{\fontsize{10.63}{12.76}\selectfont}
+\newcommand{\vspsectionfont}{\fontsize{35.43}{42.52}\selectfont}
+\newcommand{\vspfooterfont}{\fontsize{7.80}{9.45}\selectfont}
+\newcommand{\vsppagefont}{\fontsize{4.25}{5.10}\selectfont}
+\newcommand{\vspcodefont}{\fontsize{7.09}{8.51}\selectfont}
+\newcommand{\vspmetafont}{\fontsize{9.92}{13.69}\selectfont}
+
+\setbeamerfont{normal text}{family=\rmfamily,size=\vspbodyfont}
+\setbeamerfont{title}{family=\sffamily,series=\bfseries,size=\vspdisplayfont}
+\setbeamerfont{subtitle}{family=\sffamily,series=\bfseries,size=\vspsubtitlefont}
+\setbeamerfont{author}{family=\sffamily,size=\vspbodyfont}
+\setbeamerfont{institute}{family=\sffamily,size=\vspsubheadingfont}
+\setbeamerfont{date}{family=\sffamily,size=\vspsubheadingfont}
+\setbeamerfont{frametitle}{family=\sffamily,series=\bfseries,size=\vspheadingfont}
+\setbeamerfont{section title}{family=\sffamily,series=\bfseries,size=\vspsectionfont}
+\setbeamerfont{section subtitle}{family=\sffamily,size=\vspbodyfont}
+\setbeamerfont{end title}{family=\sffamily,series=\bfseries,size=\vspdisplayfont}
+\setbeamerfont{end subtitle}{family=\sffamily,size=\vspbodyfont}
+\setbeamerfont{block title}{family=\sffamily,series=\bfseries,size=\vspbodyfont}
+\setbeamerfont{footline}{family=\sffamily,size=\vspfooterfont}
+\setbeamerfont{page number}{family=\sffamily,size=\vsppagefont}
+
+\setbeamertemplate{itemize item}{\raise0.15ex\hbox{\color{VSPAccent}\rule{0.62ex}{0.62ex}}}
+\setbeamertemplate{itemize subitem}{\raise0.15ex\hbox{\color{VSPAccent!70!white}\scriptsize$\blacktriangleright$}}
+\setbeamertemplate{enumerate item}{%
+  \tikz[baseline=(n.base)]\node[fill=VSPPrimary,text=white,font=\sffamily\scriptsize\bfseries,
+  minimum size=1.65em,inner sep=0pt,rounded corners=0.8pt] (n) {\insertenumlabel};}
+
+% Marp emphasis parity: \alert colors in the accent color and bolds, while
+% \textbf keeps its standard meaning. Beamer's own titles and labels use font
+% templates (series=\bfseries), not \alert, so they are unaffected.
+\setbeamerfont{alerted text}{series=\bfseries}
+
+% Paragraph spacing: beamer sets \parskip to zero by default, which makes
+% consecutive paragraphs indistinguishable. Restore a 6pt gap between them.
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}

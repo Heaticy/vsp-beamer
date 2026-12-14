@@ -1,16 +1,16 @@
 # Theme System
 
-Read this reference when changing `themes/beamerthemeVSP.sty` or a named theme entry.
+Read this reference when changing `src/core/*.tex` (shared core) or a named theme entry.
 
 ## Ownership
 
-- `themes/beamerthemeVSP.sty`: shared colors, fonts, page templates, blocks, lists, code, and helper commands.
-- `themes/beamertheme<name>.sty`: thin option entry only.
+- `src/core/*.tex`: single editing source for the shared core (colors, fonts, page templates, blocks, lists, code, and helper commands), assembled into the committed single-file `themes/beamerthemeVSP.sty` in the fixed order defined by `scripts/sync-sources.py`. Do not edit `themes/beamerthemeVSP.sty` directly; run `make sync-sources` explicitly after edits (`make check` and packaging fail on mismatch without overwriting).
+- `themes/beamertheme<name>.sty`: thin option entry only (unchanged entry points).
 - `themes/beamerthemepresentation.sty`: shared presentation layer over the base VSP red tutorial layout that switches the default palette to crest red `#A40006` with gold (overridable via `\providecolor`), replaces cover, section, frame-title, footline and end templates (crest, white wordmark, and the skyline/motto cut from `shanghaitech-master-white.pdf`), inherits the soft-header rounded card callouts/blocks with sans-serif body text, and owns the `\VSPstat`/`\VSPmark`/`\VSPchip`/`\VSPsteps`/`\VSPmeter` components.
 - `themes/beamerthemepresentation-{blackred,bluepink,lightred}.sty`: thin palette entries; `blackred` uses the default deep-crimson/gold palette, while `bluepink` and `lightred` define the six `SHTU*` colors before requiring `beamerthemepresentation`. Add further presentation palettes the same way.
 - `themes/beamerthemetutorial-tech.sty`: SI100B circuit layer over the base VSP red tutorial layout. It replaces background, cover, section, frame-title (PCB-trace band and shared vector logo from `shared-assets/logos/`), footline and end templates, keeps the shared Latin Modern / Noto Sans CJK SC typography and fixed tutorial title alignment, draws callouts/blocks as rounded cards with a soft-tinted header band, and owns its own `\VSPstat` and `VSPcard`. `beamerthemetutorial-tech-{dark,light}.sty` only set `\VSPtechvariant` before requiring it; the layer picks palette and `tech-<variant>-*.pdf` art from that macro.
 - `themes/beamerthemeclassic-shtu.sty`: both the `classic-shtu` entry and its layout layer over `beamerthemeVSP`. It owns the background, cover, section, frame-title, footline and end templates. Content pages have one layout, the official diagonal band (solid triangle with white lockup, light tinted band, right-aligned white title, same-color skyline `shanghaitech-skyline-<color>.pdf`). Theme options set the initial color; `\VSPclassiccolor{<color>}` changes the color for subsequent content pages. The cover, section and end pages always use the official red gradient.
-- `templates/*.tex`: concise editable examples; no theme implementation.
+- `templates/*.tex`: concise editable examples (no theme implementation) and the source for `skills/vsp-beamer/references/templates/*.tex` snapshots, synced explicitly via `make sync-sources`.
 - `practice/**/*.tex`: content-heavy examples with local assets.
 
 ## Fixed typography
@@ -31,7 +31,7 @@ The shared font scale is mapped from the VSP-Marp 1280x720 design tokens and sho
 
 Note: the `vsp` listings style still carries `\vspcodefont`, but the theme applies minimus-code's `\lstset` on top of it (same stacking as liyuxuan3003's CS100Linux build), so code actually renders at the current frame font size with blue bold keywords, red comments, magenta strings, tiny line numbers, and fixed 0.5em columns; only background, rule color, frame spacing, and number sep stay VSP-flavored.
 
-- Keep body, cover, frame-title, section, footer, page-number, and code sizes on the named VSP-Marp preset commands in `beamerthemeVSP.sty`; do not add local `\small` or arbitrary `\fontsize` patches.
+- Keep body, cover, frame-title, section, footer, page-number, and code sizes on the named VSP-Marp preset commands in `src/core/*.tex` (assembled into `themes/beamerthemeVSP.sty`); do not add local `\small` or arbitrary `\fontsize` patches.
 - Marp emphasis parity: `\alert` colors in `VSPAccent` and bolds (Marp `strong`; `alerted text` is `VSPAccent` with `series=\bfseries`), while `\textbf` keeps its standard meaning. Beamer's own titles, labels, and block headers use font templates, not `\alert`, so they are unaffected.
 - `\parskip` is 6pt with zero `\parindent`, so consecutive paragraphs are visually separated.
 - minimus-code parity: inline code is `\code{...}` (an `\lstinline` wrapper with phantom-math CJK padding; braces only, escape `%` and `\` as `\%`/`\\`). External code files go in `\begin{Code}*[language] \lstinputlisting{...} \end{Code}`, where the language is one of the lst styles `bash`, `c`, `cpp`, `python`, `latex`, `plain` (identifiers paint dark green for the programming languages). Reading from files does not need `[fragile]`; inline `lstlisting` blocks still do. `\begin{Figure}*[caption]` and `\begin{Table}[caption]` center content with a small muted caption (below/above) and never float; `tblr` tables are supported via tabularray.
@@ -110,4 +110,4 @@ Fill the three-slot footline with the course metadata API:
 
 ## Change isolation
 
-A shared edit must preserve all thirteen theme entries. Put base SHTU-specific behavior inside `\ifvsp@shtu`, Nailong-specific behavior inside `\ifvsp@nailong`, and report/tutorial differences inside the existing report conditional. After shared edits, run `make check`.
+A shared edit must preserve all thirteen theme entries, single-file `themes/beamerthemeVSP.sty` distribution, and layout baselines. Put base SHTU-specific behavior inside `\ifvsp@shtu`, Nailong-specific behavior inside `\ifvsp@nailong`, and report/tutorial differences inside the existing report conditional. After editing `src/core/*.tex` or `templates/*.tex`, run `make sync-sources`, then run `make check`.

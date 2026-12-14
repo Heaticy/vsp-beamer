@@ -28,11 +28,11 @@ Unbranded themes are not recommended. Use them only when the user explicitly req
 
 1. Select a theme from audience, scenario, density, and branding needs.
 2. Read the matching root template and thin theme entry.
-3. Put reusable changes in the shared theme or the layer that owns the design; keep entries thin and documents semantic.
+3. Put reusable shared changes in `src/core/*.tex` (never edit `themes/beamerthemeVSP.sty` directly; `scripts/sync-sources.py` assembles it in fixed order) or in the layer that owns the design; keep named entries unchanged and documents semantic.
 4. Keep the fixed typography scale centralized in named Beamer fonts.
 5. Isolate SHTU behavior with `\ifvsp@shtu`; preserve its right-top name, left-bottom skyline, and right-bottom motto.
-6. Preserve non-target theme behavior.
-7. Render a representative deck, rasterize all pages, then run `make check` for shared changes.
+6. Preserve non-target theme behavior, single-file `beamerthemeVSP.sty` distribution, and layout baselines.
+7. After editing `src/core/*.tex` or `templates/*.tex`, run `make sync-sources` explicitly (`make check` and packaging fail on mismatch without overwriting). Render a representative deck, rasterize all pages, then run `make check` for shared changes.
 
 ## Output
 

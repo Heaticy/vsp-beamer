@@ -1,0 +1,47 @@
+% Display-size section titles must wrap like Marp's CSS: break at spaces or
+% CJK boundaries only, never hyphenate, and never stretch inter-CJK glue.
+% \hyphenchar\font=-1 must follow the font-selecting command.
+\newcommand{\vsp@displaywrap}{\hyphenchar\font=-1 \frenchspacing\xeCJKsetup{CJKglue={\hskip 0pt}}}
+
+\setbeamertemplate{section page}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \ifvsp@nailong
+      \fill[white] (current page.south west) rectangle (current page.north east);
+      \node[opacity=.45,inner sep=0pt] at (current page.center)
+        {\includegraphics[width=\paperwidth,height=\paperheight]{\VSPasset{nailong-bg.pdf}}};
+      \node[text=VSPAmberInk,opacity=.60,align=center,text width=.86\paperwidth,
+        font=\usebeamerfont{section title}]
+        at ([xshift=.025cm,yshift=-.045cm]current page.center)
+        {\vsp@displaywrap \insertsection};
+    \else
+      \fill[VSPPrimary] (current page.south west) rectangle (current page.north east);
+    \fi
+      \node[text=white,align=center,text width=.86\paperwidth,
+        font=\usebeamerfont{section title}] at (current page.center)
+        {\vsp@displaywrap \insertsection};
+  \end{tikzpicture}%
+}
+
+\ifvsp@sectionpages
+  \AtBeginSection[]{\begin{frame}[plain,noframenumbering]\sectionpage\end{frame}}
+\fi
+
+\newcommand{\VSPsectionframe}[2]{%
+  \begin{frame}[plain,noframenumbering]
+    \begin{tikzpicture}[remember picture,overlay]
+      \ifvsp@nailong
+        \fill[white] (current page.south west) rectangle (current page.north east);
+        \node[opacity=.45,inner sep=0pt] at (current page.center)
+          {\includegraphics[width=\paperwidth,height=\paperheight]{\VSPasset{nailong-bg.pdf}}};
+        \node[text=VSPAmberInk,opacity=.60,align=center,text width=.86\paperwidth,
+          font=\usebeamerfont{section title}]
+          at ([xshift=.025cm,yshift=.135cm]current page.center)
+          {\vsp@displaywrap #1\\[8.5pt]{\usebeamerfont{section subtitle}#2}};
+      \else
+        \fill[VSPPrimary] (current page.south west) rectangle (current page.north east);
+      \fi
+        \node[text=white,align=center,text width=.86\paperwidth,
+          font=\usebeamerfont{section title}] at ([yshift=.18cm]current page.center)
+          {\vsp@displaywrap #1\\[8.5pt]{\usebeamerfont{section subtitle}#2}};
+    \end{tikzpicture}
+  \end{frame}}

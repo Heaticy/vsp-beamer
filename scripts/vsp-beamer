@@ -49,6 +49,9 @@ validate_source() {
   local root="$1"
   [[ -x "$root/scripts/vsp-beamer" ]] || die "invalid source checkout: $root"
   [[ -f "$root/themes/beamerthemeVSP.sty" ]] || die "shared theme missing under source: $root"
+  if [[ -f "$root/scripts/sync-sources.py" ]]; then
+    python3 "$root/scripts/sync-sources.py" || die "source checkout is out of sync: $root"
+  fi
   command -v fc-match >/dev/null 2>&1 || die "fontconfig is required to locate Noto CJK system fonts"
   for family in "Noto Serif CJK SC" "Noto Sans CJK SC" "Noto Sans Mono CJK SC"; do
     fc-match --format='%{family}\n' "$family" | grep -Fq "$family" || \

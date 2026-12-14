@@ -35,13 +35,7 @@ for theme in themes/*.sty; do
   }
 done
 
-for template in templates/*.tex; do
-  snapshot="skills/vsp-beamer/references/templates/$(basename "$template")"
-  cmp -s "$template" "$snapshot" || {
-    echo "Template snapshot mismatch: $template" >&2
-    exit 1
-  }
-done
+python3 scripts/sync-sources.py
 
 for script in scripts/*.sh scripts/vsp-beamer; do
   bash -n "$script"

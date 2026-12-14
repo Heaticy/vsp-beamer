@@ -1,0 +1,41 @@
+\newcommand{\VSPsetupLogo}[1]{\def\vsp@logo{#1}}
+\newcommand{\VSPsetupNameLogo}[1]{\def\vsp@namelogo{#1}}
+\def\vsp@logo{}
+\def\vsp@namelogo{}
+
+\newcommand{\VSPbrandmark}{%
+  \ifx\vsp@logo\@empty\else
+    \begin{tikzpicture}[remember picture,overlay]
+      \node[anchor=north west,inner sep=0pt] at ([xshift=.72cm,yshift=-.18cm]current page.north west)
+        {\includegraphics[height=.62cm]{\vsp@logo}};
+    \end{tikzpicture}%
+  \fi}
+
+\newcommand{\VSPsetspeaker}[3][Speaker]{%
+  \def\vsp@speakerlabel{#1}%
+  \def\vsp@speakername{#2}%
+  \def\vsp@speakerdetail{#3}%
+  \author{#2}%
+  \institute{#3}}
+\def\vsp@speakerlabel{Speaker}
+\def\vsp@speakername{\insertauthor}
+\def\vsp@speakerdetail{\insertinstitute}
+
+\newcommand{\VSPspeakerblock}{%
+  \begin{minipage}{.60\paperwidth}
+    \raggedright\sffamily\vspmetafont
+    \tcbox[on line,size=minimal,width=1.30cm,tcbox width=forced center,halign=center,boxrule=0pt,arc=1.5pt,outer arc=1.5pt,
+      colback=VSPAccent!16!white,coltext=VSPAccent,
+      left=.10cm,right=.10cm,top=.03cm,bottom=.03cm,
+      fontupper=\sffamily\bfseries\fontsize{6.15}{7.4}\selectfont]
+      {\vsp@speakerlabel}\hspace{.18cm}\vsp@speakername\\[.05cm]
+    \hspace*{1.48cm}{\color{VSPMuted}\fontsize{8.50}{11.7}\selectfont\vsp@speakerdetail}
+  \end{minipage}}
+
+\newcommand{\VSPsetupfootline}[3]{%
+  \def\vsp@footleft{#1}%
+  \def\vsp@footmid{#2}%
+  \def\vsp@footright{#3}}
+\def\vsp@footleft{}
+\def\vsp@footmid{}
+\def\vsp@footright{}

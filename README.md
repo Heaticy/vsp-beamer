@@ -48,7 +48,13 @@ make layout-check
 
 ```bash
 make release
-# build/vsp-beamer-0.4.1.tds.tar.gz
+# build/vsp-beamer-0.5.0.tds.tar.gz
+```
+
+修改 `src/core/*.tex` 或 `templates/*.tex` 后，显式同步公共主题与 Skill 模板快照（`make check` 与构建打包在不一致时会报错，不会自动覆盖）：
+
+```bash
+make sync-sources
 ```
 
 编译单份文稿：
@@ -110,16 +116,17 @@ VSP_SKIP_UPDATE_CHECK=1 make
 ## 目录结构
 
 ```text
-themes/                 Beamer 共享主题和 13 个主题入口
-templates/              13 份完整、可直接编辑的标准模板
+src/core/               公共层唯一编辑源，按 scripts/sync-sources.py 固定顺序拼成 themes/beamerthemeVSP.sty
+themes/                 已提交的共享单文件主题与 13 个主题入口
+templates/              13 份完整、可直接编辑的标准模板（Skill 快照来源）
 practice/               5 份完整内容型演示及其本地图片
 shared-assets/          Logo、背景和示例图片
 skills/vsp-beamer/      Agent Skill 入口
 docs/                   开发和主题说明
 build/                  PDF 构建产物，不提交
 .beamer-cache/           LaTeX 中间文件，不提交
-VERSION                 当前发行版版本（v0.4.1；主题包自身版本仍为 v0.4.0）
-scripts/                PDF 审计、布局基线对比、更新检查和安装管理器
+VERSION                 当前发行版版本（v0.5.0）
+scripts/                源码同步、PDF 审计、布局基线对比、更新检查和安装管理器
 ```
 
 ## 模板
@@ -179,7 +186,7 @@ plan  start  resume  generate  render
 audit theme  assets  export    polish
 ```
 
-根入口位于 `skills/vsp-beamer/SKILL.md`。每项能力也可以通过 `skills/vsp-beamer/skills/<capability>/SKILL.md` 独立执行；Skill 内含十三份模板快照、五份 practice 摘要和十项能力评测集。
+根入口位于 `skills/vsp-beamer/SKILL.md`。每项能力也可以通过 `skills/vsp-beamer/skills/<capability>/SKILL.md` 独立执行；Skill 内含十三份模板快照（由 `templates/*.tex` 通过 `make sync-sources` 同步）、五份 practice 摘要和十项能力评测集。
 
 ## 主题使用
 
@@ -205,7 +212,7 @@ audit theme  assets  export    polish
 \end{document}
 ```
 
-主题共享实现位于 `themes/beamerthemeVSP.sty`。`\VSPsetspeaker[Speaker]{姓名}{详情}` 统一设置封面的标签、姓名和详情，同时同步标准 Beamer `\author`/`\institute` 元数据；直接使用 `\author` 和 `\institute` 仍然兼容。强调样式对齐 Marp：`\alert{...}` 渲染主题色加粗（对应 `**strong**`），`\textbf{...}` 保持标准加粗语义不变色。正文段落之间有 6pt 段间距且首行不缩进。代码排版提供 minimus 兼容接口：行内代码用 `\code{...}`（自带浅色底），代码块用 `\begin{Code}*[语言] \lstinputlisting{...} \end{Code}` 读入外部代码文件（语言为 `bash`/`c`/`cpp`/`python`/`latex`/`plain`，读文件方式不需要 `[fragile]`）。图片和表格可以用 `\begin{Figure}*[小标题]` 与 `\begin{Table}[小标题]`（含 tblr）居中排版并附灰色小标题。页尾提供三格信息栏：`\VSPsetupfootline{课程与节次}{年份}{主讲者}`，无背景图的主题变体逐页展示并在尾页底部同步展示，shtu变体因背景图占据页底而仅在尾页底部展示。通过仓库 Makefile 构建时会自动配置 `TEXINPUTS`，文稿中不需要硬编码主题绝对路径。
+主题共享实现位于已提交的 `themes/beamerthemeVSP.sty`（唯一编辑源为 `src/core/*.tex`，按 `scripts/sync-sources.py` 固定顺序拼接，保持单文件分发与版面基线不变；其他主题保持原入口）。`\VSPsetspeaker[Speaker]{姓名}{详情}` 统一设置封面的标签、姓名和详情，同时同步标准 Beamer `\author`/`\institute` 元数据；直接使用 `\author` 和 `\institute` 仍然兼容。强调样式对齐 Marp：`\alert{...}` 渲染主题色加粗（对应 `**strong**`），`\textbf{...}` 保持标准加粗语义不变色。正文段落之间有 6pt 段间距且首行不缩进。代码排版提供 minimus 兼容接口：行内代码用 `\code{...}`（自带浅色底），代码块用 `\begin{Code}*[语言] \lstinputlisting{...} \end{Code}` 读入外部代码文件（语言为 `bash`/`c`/`cpp`/`python`/`latex`/`plain`，读文件方式不需要 `[fragile]`）。图片和表格可以用 `\begin{Figure}*[小标题]` 与 `\begin{Table}[小标题]`（含 tblr）居中排版并附灰色小标题。页尾提供三格信息栏：`\VSPsetupfootline{课程与节次}{年份}{主讲者}`，无背景图的主题变体逐页展示并在尾页底部同步展示，shtu变体因背景图占据页底而仅在尾页底部展示。通过仓库 Makefile 构建时会自动配置 `TEXINPUTS`，文稿中不需要硬编码主题绝对路径。
 
 代码块使用 `lstlisting`（放在 `[fragile]` frame 中），主题提供统一的 `vsp` 代码样式（浅色底、主题色框线、行号），不要使用原始 `verbatim`。
 

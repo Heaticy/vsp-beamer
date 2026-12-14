@@ -1,0 +1,56 @@
+\definecolor{VSPRed}{HTML}{AE3A44}
+\definecolor{VSPRedAccent}{HTML}{A2222C}
+\definecolor{VSPRedSoft}{HTML}{EDDDDE}
+\definecolor{VSPPurple}{HTML}{A060E8}
+\definecolor{VSPPurpleSoft}{HTML}{EADCFB}
+\definecolor{VSPAmber}{HTML}{F6CF3D}
+\definecolor{VSPAmberAccent}{HTML}{E7AD16}
+\definecolor{VSPAmberCallout}{HTML}{B87E0B}
+\definecolor{VSPAmberSoft}{HTML}{FFF2BE}
+\definecolor{VSPAmberInk}{HTML}{211A0E}
+\definecolor{VSPInk}{HTML}{211112}
+\definecolor{VSPPurpleInk}{HTML}{1E1428}
+\definecolor{VSPMuted}{HTML}{8C8C8C}
+\definecolor{VSPCodeRed}{HTML}{F6EEEF}
+\definecolor{VSPCodePurple}{HTML}{F5EFFD}
+\definecolor{VSPGreen}{HTML}{4F8242}
+\definecolor{VSPOrange}{HTML}{C5681F}
+\definecolor{VSPCalloutBlue}{HTML}{4A6FA5}
+\definecolor{VSPCalloutRed}{HTML}{B03A48}
+\definecolor{VSPCalloutGreen}{HTML}{4F8242}
+\definecolor{VSPCalloutPurple}{HTML}{6E3B7A}
+\definecolor{VSPCalloutBlack}{HTML}{434C5E}
+\definecolor{VSPCalloutYellow}{HTML}{B8891F}
+\definecolor{VSPCalloutBodyRed}{HTML}{E4EAF6}
+\definecolor{VSPCalloutBodyPurple}{HTML}{EEE6FA}
+\definecolor{VSPCalloutBodyNailong}{HTML}{FFF8E6}
+
+\ifvsp@nailong
+  \colorlet{VSPPrimary}{VSPAmber}
+  \colorlet{VSPAccent}{VSPAmberAccent}
+  \colorlet{VSPSoft}{VSPAmberSoft}
+  \colorlet{VSPText}{VSPAmberInk}
+  \colorlet{VSPCodeBackground}{VSPAmberSoft!55!white}
+  \colorlet{VSPCalloutBody}{VSPCalloutBodyNailong}
+  \colorlet{VSPCalloutDefault}{VSPAmberCallout}
+\else\ifvsp@purple
+  \colorlet{VSPPrimary}{VSPPurple}
+  \colorlet{VSPAccent}{VSPPurple}
+  \colorlet{VSPSoft}{VSPPurpleSoft}
+  \colorlet{VSPText}{VSPPurpleInk}
+  \colorlet{VSPCodeBackground}{VSPCodePurple}
+  \colorlet{VSPCalloutBody}{VSPCalloutBodyPurple}
+  \colorlet{VSPCalloutDefault}{VSPPrimary}
+\else
+  \colorlet{VSPPrimary}{VSPRed}
+  \colorlet{VSPAccent}{VSPRedAccent}
+  \colorlet{VSPSoft}{VSPRedSoft}
+  \colorlet{VSPText}{VSPInk}
+  \colorlet{VSPCodeBackground}{VSPCodeRed}
+  \colorlet{VSPCalloutBody}{VSPCalloutBodyRed}
+  \ifvsp@report
+    \colorlet{VSPCalloutDefault}{VSPPrimary}
+  \else
+    \colorlet{VSPCalloutDefault}{VSPCalloutRed}
+  \fi
+\fi\fi

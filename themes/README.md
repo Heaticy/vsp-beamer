@@ -8,8 +8,8 @@
 - `presentation-blackred`：上海科技大学演示黑红版，上科大红 `#A40006` 配金色；封面、章节页、尾页使用黑红渐变、校徽、校名、校训与校园剪影，正文页带校徽与进度页脚，并提供 `\VSPstat`、`\VSPmark`、`\VSPchip`、`\VSPsteps`、`\VSPmeter` 组件
 - `presentation-bluepink`：演示蓝粉版，樱花粉 `#C2566A` 配月白蓝 `#4F78A8`，封面为蓝到粉渐变
 - `presentation-lightred`：演示浅红版，珊瑚浅红 `#DB2F23` 配扶光色 `#C9764A`／`#F7BD98`，封面为深红到浅红渐变
-- `tutorial-tech-dark`：电路风格教学深色版，取自 SI100B 课程幻灯片；近黑蓝底，标题栏带 PCB 走线与矢量校徽校名，蓝紫渐变细线，统一使用 Latin Modern 与 Noto Sans CJK SC，圆角卡片式提示框，提供 `\VSPstat` 数字卡片与 `VSPcard` 图片卡片
-- `tutorial-tech-light`：电路风格教学浅色版，浅灰底，版式与组件同 `tutorial-tech-dark`
+- `tutorial-tech-dark`：电路风格深色教学，取自 SI100B 课程幻灯片；近黑蓝底、PCB 走线标题栏、矢量校徽校名与圆角卡片式提示框，统一使用 Latin Modern 与 Noto Sans CJK SC，提供 `\VSPstat` 数字卡片与 `VSPcard` 图片卡片
+- `tutorial-tech-light`：电路风格浅色教学，浅灰底，版式与组件同 `tutorial-tech-dark`
 
 无品牌主题不推荐，仅在用户明确要求不使用上海科技大学品牌时选用：
 
@@ -19,7 +19,7 @@
 - `tutorial-nailong`
 - `report-nailong`
 
-共享实现位于 `beamerthemeVSP.sty`。在文稿中使用：
+共享实现位于已提交的 `beamerthemeVSP.sty`，其唯一编辑源为 `../src/core/*.tex`（按 `../scripts/sync-sources.py` 固定顺序拼接生成；修改后运行 `make sync-sources` 显式更新，`make check` 与构建打包对不一致报错，不会自动覆盖）。其他主题保持原入口，单文件分发与版面基线不变。在文稿中使用：
 
 ```tex
 \usetheme{tutorial-red-shtu}
