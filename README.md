@@ -48,7 +48,7 @@ make layout-check
 
 ```bash
 make release
-# build/vsp-beamer-0.5.0.tds.tar.gz
+# build/vsp-beamer-0.6.0.tds.tar.gz
 ```
 
 修改 `src/core/*.tex` 或 `templates/*.tex` 后，显式同步公共主题与 Skill 模板快照（`make check` 与构建打包在不一致时会报错，不会自动覆盖）：
@@ -113,19 +113,43 @@ vsp-beamer update
 VSP_SKIP_UPDATE_CHECK=1 make
 ```
 
+## 离线网页演示
+
+排版仍由 XeLaTeX 和 Beamer 完成。导出器用 `mutool run`（MuPDF 1.23+）读取 PDF 页标签与链接，用 `pdftocairo`（`poppler-utils`）把每页转换成 SVG，无需 pip 或 Node.js。只导出可信文稿和本地动画。
+
+```bash
+make html INPUT=templates/presentation-bluepink.tex
+# build/html/presentation-bluepink/index.html；可用 OUTPUT=目录 指定位置
+vsp-beamer html slides.pdf --base-dir ./source --output ./show --transition fade --title '报告'
+```
+
+未安装时把 `vsp-beamer` 换成 `./scripts/vsp-beamer`。`.tex` 输入会先在临时目录中编译；已有 PDF 可用 `--base-dir` 指向原文稿目录。将整个输出目录一起分发，用浏览器直接打开 `index.html` 或通过 HTTP 播放。方向键、空格、翻页键、左右边缘点击或滑动切页，`Home`/`End` 跳首尾，`F` 全屏，`G` 总览，`Esc` 退出总览或全屏，`#3` 定位 PDF 第 3 页。
+
+在 frame 内添加可选媒体，最后一个参数是 PDF 中保留的静态内容，其完整盒子决定网页覆盖位置。请让动画和静态图宽高比一致：
+
+```tex
+\VSPtransition{slide}
+\VSPvideo[loop=1&autoplay=1&muted=1&controls=0]{media/clip.mp4}{%
+  \includegraphics[width=.45\linewidth]{media/clip.png}}
+\VSPhtml[bg=white]{media/flow/index.html}{%
+  \includegraphics[width=.45\linewidth]{media/flow/poster.png}}
+```
+
+转场可选 `fade`（默认）、`slide`、`none`。视频默认值如上，浏览器可能阻止有声自动播放。HTML 背景可选 `white` 或 `transparent`；使用自包含动画或通过相对路径声明本地图片、脚本和样式，避免依赖网络、动态加载或 `fetch`。相邻同标签 PDF 页视为同一 frame 的 `\pause` / `<2->` 步骤：只淡入新 SVG，保留位置和配置不变的媒体。iframe 在载入和切步时收到 `postMessage` 数据 `{type: "vsp-slide-step", frame, step, totalSteps}`，`step` 从 1 开始。动画独立打开时也应能自动播放。
+
 ## 目录结构
 
 ```text
 src/core/               公共层唯一编辑源，按 scripts/sync-sources.py 固定顺序拼成 themes/beamerthemeVSP.sty
 themes/                 已提交的共享单文件主题与 13 个主题入口
 templates/              13 份完整、可直接编辑的标准模板（Skill 快照来源）
-practice/               5 份完整内容型演示及其本地图片
+practice/               完整内容型演示及其本地素材
 shared-assets/          Logo、背景和示例图片
 skills/vsp-beamer/      Agent Skill 入口
 docs/                   开发和主题说明
 build/                  PDF 构建产物，不提交
 .beamer-cache/           LaTeX 中间文件，不提交
-VERSION                 当前发行版版本（v0.5.0）
+VERSION                 当前发行版版本（v0.6.0）
 scripts/                源码同步、PDF 审计、布局基线对比、更新检查和安装管理器
 ```
 

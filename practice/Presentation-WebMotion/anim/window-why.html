@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>时间窗是干嘛的？三种路线直观对比</title>
+<style>
+  :root {
+    --pink: #C2566A;
+    --pink-bright: #E07A8C;
+    --pink-soft: #FCE6EA;
+    --blue: #4F78A8;
+    --blue-deep: #2F4F7F;
+    --blue-soft: #EEF3FA;
+    --ink: #1F2433;
+    --muted: #6B7280;
+    --border: #E7E1E5;
+    --bg: #FFFFFF;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    user-select: none;
+  }
+  .wrap {
+    width: 100%; height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .btn { cursor: pointer; transition: opacity 0.15s ease; }
+  .btn:hover { opacity: 0.88; }
+  .row-card { cursor: pointer; transition: opacity 0.25s ease; }
+  .mono { font-family: "JetBrains Mono", "DejaVu Sans Mono", ui-monospace, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<svg id="stage" viewBox="0 0 960 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="时间窗三种处理路线对比动画">
+  <defs>
+    <marker id="arr-pink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#C2566A"/>
+    </marker>
+    <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#4F78A8"/>
+    </marker>
+    <linearGradient id="vram-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4F78A8"/>
+      <stop offset="55%" stop-color="#E07A8C"/>
+      <stop offset="100%" stop-color="#C2566A"/>
+    </linearGradient>
+    <linearGradient id="win-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#4F78A8"/>
+      <stop offset="100%" stop-color="#C2566A"/>
+    </linearGradient>
+    <clipPath id="clip-vram"><rect x="442" y="96" width="154" height="16" rx="8"/></clipPath>
+  </defs>
+
+  <!-- Outer clean card -->
+  <rect x="6" y="6" width="948" height="428" rx="14" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.5"/>
+
+  <!-- Top Header -->
+  <circle cx="28" cy="30" r="5.5" fill="#C2566A"/>
+  <text x="42" y="36" font-size="16.5" font-weight="700" fill="#1F2433">时间窗是干嘛的？三条路线对比</text>
+
+  <!-- Interactive Mode Controls -->
+  <g id="controls" transform="translate(468, 16)">
+    <g class="btn" id="btn-0" transform="translate(0,0)">
+      <rect width="106" height="28" rx="14" fill="#EEF3FA" stroke="#4F78A8" stroke-width="1"/>
+      <text x="53" y="18.5" text-anchor="middle" font-size="12" font-weight="600" fill="#2F4F7F">① 整段一次算</text>
+    </g>
+    <g class="btn" id="btn-1" transform="translate(114,0)">
+      <rect width="106" height="28" rx="14" fill="#EEF3FA" stroke="#4F78A8" stroke-width="1"/>
+      <text x="53" y="18.5" text-anchor="middle" font-size="12" font-weight="600" fill="#2F4F7F">② 每帧各算各</text>
+    </g>
+    <g class="btn" id="btn-2" transform="translate(228,0)">
+      <rect width="106" height="28" rx="14" fill="#FCE6EA" stroke="#C2566A" stroke-width="1"/>
+      <text x="53" y="18.5" text-anchor="middle" font-size="12" font-weight="600" fill="#C2566A">③ 4 帧时间窗</text>
+    </g>
+    <g class="btn" id="btn-auto" transform="translate(342,0)">
+      <rect width="68" height="28" rx="14" fill="#1F2433" stroke="#1F2433" stroke-width="1"/>
+      <text x="34" y="18.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="#FFFFFF">轮播中</text>
+    </g>
+    <g class="btn" id="btn-play" transform="translate(418,0)">
+      <rect width="54" height="28" rx="14" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.2"/>
+      <text id="play-label" x="27" y="18.5" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1F2433">暂停</text>
+    </g>
+  </g>
+
+  <line x1="20" y1="54" x2="940" y2="54" stroke="#E7E1E5" stroke-width="1"/>
+
+  <!-- ================= ROW 1: Full sequence (300 frames at once) ================= -->
+  <g id="row-0" class="row-card">
+    <rect id="row-0-bg" x="20" y="64" width="920" height="98" rx="10" fill="#FAFAFC" stroke="#E7E1E5" stroke-width="1.5"/>
+    <!-- Left label -->
+    <rect x="34" y="76" width="26" height="26" rx="13" fill="#4F78A8"/>
+    <text x="47" y="94" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">1</text>
+    <text x="70" y="94" font-size="14.5" font-weight="700" fill="#1F2433">整段一次算</text>
+    <text x="34" y="119" font-size="12" fill="#6B7280">把 300 帧全部塞进模型</text>
+    <text x="34" y="138" font-size="12" fill="#6B7280">一次联合拟合 / 推理</text>
+
+    <!-- Middle visual: 300-frame filmstrip -->
+    <g transform="translate(216, 78)">
+      <text x="0" y="12" font-size="11.5" font-weight="600" fill="#6B7280">输入视频（第 1 帧 …… 第 300 帧）</text>
+      <rect x="0" y="22" width="206" height="36" rx="6" fill="#EEF3FA" stroke="#4F78A8" stroke-width="1.2"/>
+      <g id="r0-strip"></g>
+      <rect id="r0-scan" x="0" y="22" width="32" height="36" rx="5" fill="#C2566A" opacity="0.28"/>
+      <text x="103" y="45" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2F4F7F">整段 300 帧一次塞入</text>
+    </g>
+
+    <!-- VRAM & Latency bar -->
+    <g>
+      <text x="442" y="90" font-size="11.5" font-weight="600" fill="#6B7280">GPU 显存占用</text>
+      <rect x="442" y="96" width="154" height="16" rx="8" fill="#EEF3FA" stroke="#E7E1E5" stroke-width="1"/>
+      <rect id="r0-vram" x="442" y="96" width="140" height="16" fill="url(#vram-grad)" clip-path="url(#clip-vram)"/>
+      <text id="r0-vram-txt" x="604" y="108.5" font-size="12" font-weight="700" fill="#C2566A" class="mono">OOM!</text>
+
+      <text x="442" y="132" font-size="11.5" font-weight="600" fill="#6B7280">首帧等待</text>
+      <rect x="442" y="137" width="154" height="12" rx="6" fill="#FCE6EA"/>
+      <rect id="r0-wait" x="442" y="137" width="120" height="12" rx="6" fill="#E07A8C"/>
+      <text x="604" y="147" font-size="11.5" font-weight="600" fill="#C2566A">等拍完才出图</text>
+    </g>
+
+    <!-- Verdict pill -->
+    <g transform="translate(728, 86)">
+      <rect width="194" height="54" rx="9" fill="#FCE6EA" stroke="#E07A8C" stroke-width="1"/>
+      <text x="97" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#C2566A">显存爆 · 延迟极高</text>
+      <text x="97" y="42" text-anchor="middle" font-size="11.5" fill="#6B7280">长视频塞不下，无法实时</text>
+    </g>
+  </g>
+
+  <!-- ================= ROW 2: Per-frame 3DGS ================= -->
+  <g id="row-1" class="row-card">
+    <rect id="row-1-bg" x="20" y="172" width="920" height="104" rx="10" fill="#FAFAFC" stroke="#E7E1E5" stroke-width="1.5"/>
+    <!-- Left label -->
+    <rect x="34" y="185" width="26" height="26" rx="13" fill="#4F78A8"/>
+    <text x="47" y="203" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">2</text>
+    <text x="70" y="203" font-size="14.5" font-weight="700" fill="#1F2433">每帧各算各的</text>
+    <text x="34" y="228" font-size="12" fill="#6B7280">每帧独立预测一套静态 3D</text>
+    <text x="34" y="247" font-size="12" fill="#6B7280">同一表面被重复存 4 遍</text>
+
+    <!-- 4 separate frame boxes -->
+    <g id="r1-frames" transform="translate(216, 184)">
+      <!-- Drawn dynamically / statically below -->
+      <g id="r1-box-0" transform="translate(0,0)">
+        <rect width="68" height="72" rx="7" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.3"/>
+        <text x="34" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">第 1 帧</text>
+        <g id="r1-dots-0"></g>
+        <text x="34" y="65" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4F78A8">第 1 套</text>
+      </g>
+      <g id="r1-box-1" transform="translate(80,0)">
+        <rect width="68" height="72" rx="7" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.3"/>
+        <text x="34" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">第 2 帧</text>
+        <g id="r1-dots-1"></g>
+        <text x="34" y="65" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4F78A8">第 2 套</text>
+      </g>
+      <g id="r1-box-2" transform="translate(160,0)">
+        <rect width="68" height="72" rx="7" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.3"/>
+        <text x="34" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">第 3 帧</text>
+        <g id="r1-dots-2"></g>
+        <text x="34" y="65" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4F78A8">第 3 套</text>
+      </g>
+      <g id="r1-box-3" transform="translate(240,0)">
+        <rect width="68" height="72" rx="7" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.3"/>
+        <text x="34" y="15" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">第 4 帧</text>
+        <g id="r1-dots-3"></g>
+        <text x="34" y="65" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4F78A8">第 4 套</text>
+      </g>
+    </g>
+
+    <!-- Jitter preview monitor -->
+    <g transform="translate(546, 184)">
+      <rect width="164" height="72" rx="8" fill="#FFFFFF" stroke="#E7E1E5" stroke-width="1.3"/>
+      <text x="82" y="16" text-anchor="middle" font-size="11" font-weight="600" fill="#6B7280">回放效果（无运动关联）</text>
+      <line x1="16" y1="44" x2="148" y2="44" stroke="#E7E1E5" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <g id="r1-jitter-obj">
+        <ellipse cx="44" cy="44" rx="16" ry="11" fill="#E07A8C" opacity="0.45"/>
+        <circle cx="44" cy="44" r="5" fill="#C2566A"/>
+      </g>
+      <text id="r1-count-txt" x="82" y="66" text-anchor="middle" font-size="11" font-weight="700" fill="#C2566A">累计 4× 高斯 · 帧间微抖</text>
+    </g>
+
+    <!-- Verdict pill -->
+    <g transform="translate(728, 195)">
+      <rect width="194" height="54" rx="9" fill="#FCE6EA" stroke="#E07A8C" stroke-width="1"/>
+      <text x="97" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#C2566A">存储冗余 · 容易闪烁</text>
+      <text x="97" y="42" text-anchor="middle" font-size="11.5" fill="#6B7280">每帧重画一遍，位置微小偏移</text>
+    </g>
+  </g>
+
+  <!-- ================= ROW 3: 4-frame Temporal Window ================= -->
+  <g id="row-2" class="row-card">
+    <rect id="row-2-bg" x="20" y="286" width="920" height="106" rx="10" fill="#FFF8F9" stroke="#C2566A" stroke-width="2"/>
+    <!-- Left label -->
+    <rect x="34" y="300" width="26" height="26" rx="13" fill="#C2566A"/>
+    <text x="47" y="318" text-anchor="middle" font-size="13.5" font-weight="700" fill="#FFFFFF">3</text>
+    <text x="70" y="318" font-size="14.5" font-weight="700" fill="#C2566A">4 帧时间窗</text>
+    <text x="34" y="343" font-size="12" fill="#1F2433">窗内共享 <tspan font-weight="700" fill="#C2566A">1 组</tspan> 4D 动态高斯</text>
+    <text x="34" y="362" font-size="12" fill="#6B7280">带速度 v，连续滑过 4 帧</text>
+
+    <!-- Shared window bracket across 4 frames -->
+    <g transform="translate(216, 297)">
+      <!-- Window frame -->
+      <rect x="-4" y="0" width="316" height="76" rx="10" fill="#FCE6EA" fill-opacity="0.45" stroke="url(#win-grad)" stroke-width="2"/>
+      <rect x="108" y="-10" width="92" height="18" rx="9" fill="#C2566A"/>
+      <text x="154" y="3" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FFFFFF">时间窗 W = 4</text>
+
+      <!-- 4 Frame ticks inside window -->
+      <line x1="28" y1="42" x2="280" y2="42" stroke="#4F78A8" stroke-width="2.2" stroke-dasharray="5 4" opacity="0.55"/>
+      <g id="r2-ticks">
+        <circle cx="34" cy="42" r="5" fill="#FFFFFF" stroke="#4F78A8" stroke-width="2"/>
+        <text x="34" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#2F4F7F">帧 1</text>
+        <circle cx="114" cy="42" r="5" fill="#FFFFFF" stroke="#4F78A8" stroke-width="2"/>
+        <text x="114" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#2F4F7F">帧 2</text>
+        <circle cx="194" cy="42" r="5" fill="#FFFFFF" stroke="#4F78A8" stroke-width="2"/>
+        <text x="194" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#2F4F7F">帧 3</text>
+        <circle cx="274" cy="42" r="5" fill="#FFFFFF" stroke="#4F78A8" stroke-width="2"/>
+        <text x="274" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#2F4F7F">帧 4</text>
+      </g>
+
+      <!-- Gliding shared 4D Gaussian cluster -->
+      <g id="r2-glide">
+        <ellipse cx="34" cy="36" rx="22" ry="12" fill="#C2566A" opacity="0.28"/>
+        <ellipse cx="44" cy="46" rx="18" ry="10" fill="#4F78A8" opacity="0.32"/>
+        <ellipse cx="38" cy="40" rx="14" ry="8" fill="#C2566A" opacity="0.72"/>
+        <line x1="42" y1="40" x2="72" y2="40" stroke="#C2566A" stroke-width="2.2" marker-end="url(#arr-pink)"/>
+        <text x="58" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#C2566A">v</text>
+      </g>
+    </g>
+
+    <!-- Smooth preview monitor -->
+    <g transform="translate(546, 298)">
+      <rect width="164" height="74" rx="8" fill="#FFFFFF" stroke="#C2566A" stroke-width="1.4"/>
+      <text x="82" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#2F4F7F">同一组高斯连续求值</text>
+      <path d="M 18 45 Q 82 32 146 42" fill="none" stroke="#4F78A8" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.6"/>
+      <g id="r2-smooth-obj">
+        <ellipse cx="44" cy="43" rx="16" ry="10" fill="#C2566A" opacity="0.35"/>
+        <circle cx="44" cy="43" r="5" fill="#C2566A"/>
+      </g>
+      <text x="82" y="67" text-anchor="middle" font-size="11" font-weight="700" fill="#4F78A8">只存 1× · 窗内零抖动</text>
+    </g>
+
+    <!-- Verdict pill -->
+    <g transform="translate(728, 309)">
+      <rect width="194" height="54" rx="9" fill="#EEF3FA" stroke="#4F78A8" stroke-width="1.2"/>
+      <text x="97" y="23" text-anchor="middle" font-size="13" font-weight="700" fill="#2F4F7F">省显存 · 省存储 · 顺滑</text>
+      <text x="97" y="42" text-anchor="middle" font-size="11.5" fill="#4F78A8">只算一组参数，平滑滑过 4 帧</text>
+    </g>
+  </g>
+
+  <!-- Bottom dynamic takeaway strip -->
+  <g transform="translate(20, 402)">
+    <rect width="920" height="24" rx="6" fill="#F8F6F8"/>
+    <circle id="cap-dot" cx="14" cy="12" r="4" fill="#C2566A"/>
+    <text id="cap-text" x="26" y="16" font-size="12" font-weight="600" fill="#1F2433">③ 4 帧时间窗折中取胜：显存恒定、只算一组会动的 4D 高斯，窗内连续求值不闪烁。</text>
+  </g>
+</svg>
+</div>
+
+<script>
+(function () {
+  // Populate filmstrip ticks in Row 1
+  const strip = document.getElementById('r0-strip');
+  for (let i = 1; i < 16; i++) {
+    const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    ln.setAttribute('x1', i * 13);
+    ln.setAttribute('y1', 22);
+    ln.setAttribute('x2', i * 13);
+    ln.setAttribute('y2', 58);
+    ln.setAttribute('stroke', '#4F78A8');
+    ln.setAttribute('stroke-opacity', '0.22');
+    ln.setAttribute('stroke-width', '1');
+    strip.appendChild(ln);
+  }
+
+  // Populate independent random-ish dots inside Row 2's 4 frames
+  const jitterSeeds = [
+    [[22,34],[34,42],[44,32],[28,48],[41,45]],
+    [[26,38],[38,31],[47,43],[31,45],[22,43]],
+    [[24,32],[41,38],[35,47],[46,35],[29,40]],
+    [[28,41],[37,33],[48,39],[33,48],[23,36]]
+  ];
+  for (let f = 0; f < 4; f++) {
+    const g = document.getElementById('r1-dots-' + f);
+    jitterSeeds[f].forEach(([cx, cy], idx) => {
+      const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      c.setAttribute('cx', cx);
+      c.setAttribute('cy', cy);
+      c.setAttribute('r', idx % 2 === 0 ? 4.2 : 3.2);
+      c.setAttribute('fill', idx % 2 === 0 ? '#C2566A' : '#4F78A8');
+      c.setAttribute('opacity', '0.78');
+      g.appendChild(c);
+    });
+  }
+
+  const captions = [
+    '① 整段 300 帧一次算：长视频直接爆显存（OOM），而且必须等整段录完才能出第 1 帧。',
+    '② 每帧各算各的：同一块表面每帧重算一遍，存储膨胀 4 倍，且各帧独立误差导致闪烁抖动。',
+    '③ 4 帧时间窗：一次只看 4 帧，共享 1 组带速度 v 的 4D 高斯，显存恒定且窗内丝滑无抖动。'
+  ];
+
+  let activeRow = 2;
+  let autoCycle = true;
+  let playing = true;
+  let phaseTimer = 0;
+  let animTime = 0;
+  let lastTs = null;
+
+  const rowEls = [0, 1, 2].map(i => document.getElementById('row-' + i));
+  const rowBgs = [0, 1, 2].map(i => document.getElementById('row-' + i + '-bg'));
+  const btns = [0, 1, 2].map(i => document.getElementById('btn-' + i));
+  const btnAuto = document.getElementById('btn-auto');
+  const btnPlay = document.getElementById('btn-play');
+  const playLabel = document.getElementById('play-label');
+  const capDot = document.getElementById('cap-dot');
+  const capText = document.getElementById('cap-text');
+
+  function applyHighlight() {
+    for (let i = 0; i < 3; i++) {
+      const isAct = i === activeRow;
+      rowEls[i].style.opacity = isAct ? '1' : '0.48';
+      const isWin = i === 2;
+      rowBgs[i].setAttribute('stroke', isAct ? (isWin ? '#C2566A' : '#4F78A8') : '#E7E1E5');
+      rowBgs[i].setAttribute('stroke-width', isAct ? '2.2' : '1.2');
+      rowBgs[i].setAttribute('fill', isAct ? (isWin ? '#FFF8F9' : '#F8FAFD') : '#FAFAFC');
+
+      const rect = btns[i].querySelector('rect');
+      const txt = btns[i].querySelector('text');
+      if (isAct) {
+        rect.setAttribute('fill', isWin ? '#C2566A' : '#4F78A8');
+        rect.setAttribute('stroke', isWin ? '#C2566A' : '#4F78A8');
+        txt.setAttribute('fill', '#FFFFFF');
+      } else {
+        rect.setAttribute('fill', isWin ? '#FCE6EA' : '#EEF3FA');
+        rect.setAttribute('stroke', isWin ? '#C2566A' : '#4F78A8');
+        txt.setAttribute('fill', isWin ? '#C2566A' : '#2F4F7F');
+      }
+    }
+    const autoRect = btnAuto.querySelector('rect');
+    const autoTxt = btnAuto.querySelector('text');
+    autoRect.setAttribute('fill', autoCycle ? '#1F2433' : '#FFFFFF');
+    autoRect.setAttribute('stroke', autoCycle ? '#1F2433' : '#E7E1E5');
+    autoTxt.setAttribute('fill', autoCycle ? '#FFFFFF' : '#6B7280');
+    autoTxt.textContent = autoCycle ? '轮播中' : '自动轮播';
+
+    capDot.setAttribute('fill', activeRow === 2 ? '#C2566A' : '#4F78A8');
+    capText.textContent = captions[activeRow];
+  }
+
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => {
+      activeRow = i;
+      autoCycle = false;
+      phaseTimer = 0;
+      applyHighlight();
+    });
+    rowEls[i].addEventListener('click', () => {
+      activeRow = i;
+      autoCycle = false;
+      phaseTimer = 0;
+      applyHighlight();
+    });
+  });
+
+  btnAuto.addEventListener('click', () => {
+    autoCycle = !autoCycle;
+    phaseTimer = 0;
+    applyHighlight();
+  });
+
+  btnPlay.addEventListener('click', () => {
+    playing = !playing;
+    playLabel.textContent = playing ? '暂停' : '播放';
+  });
+
+  // Listen to VSP-Beamer HTML player step messages
+  window.addEventListener('message', (ev) => {
+    const d = ev && ev.data;
+    if (!d || d.type !== 'vsp-slide-step') return;
+    const step = Number(d.step) || 1;
+    if (step >= 1 && step <= 3) {
+      activeRow = step - 1;
+      autoCycle = false;
+      phaseTimer = 0;
+      applyHighlight();
+    }
+  });
+
+  // Animation elements
+  const r0Scan = document.getElementById('r0-scan');
+  const r0Vram = document.getElementById('r0-vram');
+  const r0VramTxt = document.getElementById('r0-vram-txt');
+  const r0Wait = document.getElementById('r0-wait');
+  const r1Boxes = [0, 1, 2, 3].map(i => document.getElementById('r1-box-' + i).querySelector('rect'));
+  const r1Jitter = document.getElementById('r1-jitter-obj');
+  const r1CountTxt = document.getElementById('r1-count-txt');
+  const r2Glide = document.getElementById('r2-glide');
+  const r2Smooth = document.getElementById('r2-smooth-obj');
+
+  // Cycle order for autoCycle: 0 -> 1 -> 2
+  activeRow = 0;
+  applyHighlight();
+
+  function tick(ts) {
+    if (lastTs === null) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    if (playing) {
+      animTime += dt;
+      if (autoCycle) {
+        phaseTimer += dt;
+        const durations = [4.0, 4.2, 5.2];
+        if (phaseTimer >= durations[activeRow]) {
+          phaseTimer = 0;
+          activeRow = (activeRow + 1) % 3;
+          applyHighlight();
+        }
+      }
+
+      // Row 0: VRAM fills rapidly to OOM, scan sweeps 300 frames
+      const p0 = (animTime * 0.38) % 1.0;
+      const fillRatio = Math.min(1.0, p0 * 1.25);
+      r0Scan.setAttribute('x', (p0 * 174).toFixed(1));
+      r0Vram.setAttribute('width', (154 * fillRatio).toFixed(1));
+      r0Wait.setAttribute('width', (154 * p0).toFixed(1));
+      if (fillRatio > 0.88) {
+        const pulse = 0.55 + 0.45 * Math.sin(animTime * 12);
+        r0VramTxt.textContent = 'OOM!';
+        r0VramTxt.setAttribute('opacity', pulse.toFixed(2));
+      } else {
+        r0VramTxt.textContent = Math.round(fillRatio * 96) + ' GB';
+        r0VramTxt.setAttribute('opacity', '1');
+      }
+
+      // Row 1: Discrete frame stepping 0..3 with visible spatial jitter
+      const fIdx = Math.floor(animTime * 1.6) % 4;
+      for (let i = 0; i < 4; i++) {
+        r1Boxes[i].setAttribute('stroke', i === fIdx ? '#C2566A' : '#E7E1E5');
+        r1Boxes[i].setAttribute('stroke-width', i === fIdx ? '2' : '1.2');
+        r1Boxes[i].setAttribute('fill', i <= fIdx ? '#FFF8F9' : '#FFFFFF');
+      }
+      const jitterOffsets = [[0, -6], [30, 7], [62, -5], [92, 6]];
+      const [jx, jy] = jitterOffsets[fIdx];
+      r1Jitter.setAttribute('transform', `translate(${jx}, ${jy})`);
+      r1CountTxt.textContent = `已堆 ${fIdx + 1}× 高斯 · 帧间微抖`;
+
+      // Row 2: Silky continuous glide across frames 1..4
+      const u2 = (animTime * 0.34) % 1.0;
+      const s2 = u2 < 0.82 ? (u2 / 0.82) : (1.0 - (u2 - 0.82) / 0.18);
+      const ease2 = s2;
+      const gx = ease2 * 234;
+      r2Glide.setAttribute('transform', `translate(${gx.toFixed(1)}, 0)`);
+
+      const sx = ease2 * 102;
+      const sy = -Math.sin(ease2 * Math.PI) * 6;
+      r2Smooth.setAttribute('transform', `translate(${sx.toFixed(1)}, ${sy.toFixed(1)})`);
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

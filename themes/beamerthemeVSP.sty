@@ -2,7 +2,7 @@
 
 % --- src/core/options.tex ---
 \NeedsTeXFormat{LaTeX2e}
-\ProvidesPackage{beamerthemeVSP}[2026/12/14 v0.5.0 VSP Beamer theme]
+\ProvidesPackage{beamerthemeVSP}[2026/12/16 v0.6.0 VSP Beamer theme]
 
 \RequirePackage{iftex}
 \ifXeTeX\else
@@ -619,6 +619,23 @@
   }%
 }{}%
 }
+
+% --- src/core/webmedia.tex ---
+% Keep the PDF artwork and its web replacement on exactly the same baseline.
+\newsavebox{\vsp@mediabox}
+\newcommand{\vsp@media}[4]{%
+  \leavevmode\begingroup
+  \sbox{\vsp@mediabox}{#4}%
+  \edef\vsp@uri{vspmedia:#1:#3\if\relax\detokenize{#2}\relax\else?#2\fi}%
+  \special{pdf:ann width \the\wd\vsp@mediabox\space height \the\ht\vsp@mediabox\space depth \the\dp\vsp@mediabox\space
+    << /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (\vsp@uri) >> >>}%
+  \usebox{\vsp@mediabox}%
+  \endgroup}
+\newcommand{\VSPvideo}[3][]{\vsp@media{video}{#1}{#2}{#3}}
+\newcommand{\VSPhtml}[3][]{\vsp@media{html}{#1}{#2}{#3}}
+\newcommand{\VSPtransition}[1]{%
+  \special{pdf:ann width 0pt height 0pt depth 0pt
+    << /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (vspmedia:transition:#1) >> >>}}
 
 % --- src/core/hooks.tex ---
 \AtBeginEnvironment{frame}{\justifying}

@@ -1,0 +1,291 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[UTF8,fontset=none]{ctex}
+\usepackage{booktabs}
+\usepackage{array}
+\usetheme{presentation-bluepink}
+\usetikzlibrary{arrows.meta}
+
+\title[Web Motion]{VSP-Beamer Web Motion\\滑窗动态高斯与网页交互演示}
+\subtitle{Beamer 排版不变 · 离线网页动效与循环视频示例}
+\VSPsetspeaker[示例作者]{VSP-Beamer Team}{上海科技大学 \quad 视觉与智能感知实验室}
+\date{2026年12月}
+\VSPsetupfootline{VSP-Beamer Web Motion}{2026}{VSP-Beamer Team}
+
+\begin{document}
+\VSPtitleframe
+
+\section{为什么需要时间窗}
+
+\begin{frame}[t]{动态重建有三条路：为什么偏偏要切 4 帧时间窗？}
+\VSPtransition{fade}%
+{\centering
+\VSPhtml{practice/Presentation-WebMotion/anim/window-why.html}{%
+\resizebox{.93\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+  % Outer border matching 960:440 aspect ratio (13.2 x 6.05)
+  \draw[black!14,rounded corners=6pt,line width=0.8pt] (0,0) rectangle (13.2,6.05);
+  \fill[SHTURed] (0.35,5.68) circle (2.2pt);
+  \node[anchor=west,font=\small\bfseries,text=black!85] at (0.52,5.68) {时间窗是干嘛的？三条路线对比（PDF 静态回退 / 网页版自动轮播）};
+  \draw[black!12] (0.25,5.38) -- (12.95,5.38);
+
+  % Row 1: Full sequence
+  \fill[black!2,rounded corners=5pt] (0.28,3.82) rectangle (12.92,5.20);
+  \draw[black!14,rounded corners=5pt] (0.28,3.82) rectangle (12.92,5.20);
+  \fill[SHTUDeep] (0.65,4.78) circle (7.5pt);
+  \node[text=white,font=\footnotesize\bfseries] at (0.65,4.78) {1};
+  \node[anchor=west,font=\small\bfseries,text=black!85] at (0.98,4.78) {整段一次算};
+  \node[anchor=west,font=\scriptsize,text=VSPMuted] at (0.48,4.30) {300 帧一次塞进模型};
+  \fill[SHTUDeep!12,rounded corners=4pt] (3.35,4.22) rectangle (6.55,4.82);
+  \draw[SHTUDeep,rounded corners=4pt] (3.35,4.22) rectangle (6.55,4.82);
+  \node[font=\footnotesize\bfseries,text=SHTUDeep] at (4.95,4.52) {第 1 帧 …… 第 300 帧};
+  \fill[SHTURed!20,rounded corners=3pt] (6.95,4.45) rectangle (9.35,4.73);
+  \fill[SHTURed,rounded corners=3pt] (6.95,4.45) rectangle (9.22,4.73);
+  \node[anchor=west,font=\scriptsize\bfseries,text=SHTURed] at (6.95,4.93) {显存爆表（OOM）};
+  \node[anchor=west,font=\scriptsize,text=VSPMuted] at (6.95,4.18) {等整段拍完才出第 1 帧};
+  \fill[SHTURedSoft,rounded corners=5pt] (10.15,4.10) rectangle (12.68,4.92);
+  \node[font=\footnotesize\bfseries,text=SHTURed] at (11.42,4.64) {显存爆 · 延迟高};
+  \node[font=\scriptsize,text=VSPMuted] at (11.42,4.32) {长视频塞不下};
+
+  % Row 2: Per-frame
+  \fill[black!2,rounded corners=5pt] (0.28,2.24) rectangle (12.92,3.66);
+  \draw[black!14,rounded corners=5pt] (0.28,2.24) rectangle (12.92,3.66);
+  \fill[SHTUDeep] (0.65,3.24) circle (7.5pt);
+  \node[text=white,font=\footnotesize\bfseries] at (0.65,3.24) {2};
+  \node[anchor=west,font=\small\bfseries,text=black!85] at (0.98,3.24) {每帧各算各的};
+  \node[anchor=west,font=\scriptsize,text=VSPMuted] at (0.48,2.74) {每帧重算静态 3D};
+  \foreach \k in {0,1,2,3}{
+    \fill[white,rounded corners=3pt] (3.35+\k*1.04,2.52) rectangle (4.22+\k*1.04,3.38);
+    \draw[black!18,rounded corners=3pt] (3.35+\k*1.04,2.52) rectangle (4.22+\k*1.04,3.38);
+    \node[font=\scriptsize,text=VSPMuted] at (3.785+\k*1.04,3.21) {帧 \the\numexpr\k+1\relax};
+    \fill[SHTURed!75] (3.66+\k*1.04,2.93) circle (2.2pt);
+    \fill[SHTUDeep!75] (3.92+\k*1.04,2.87) circle (2.0pt);
+    \node[font=\scriptsize\bfseries,text=SHTUDeep] at (3.785+\k*1.04,2.67) {重算};
+  }
+  \node[anchor=west,font=\scriptsize\bfseries,text=SHTURed] at (7.64,3.12) {同一表面存 4 遍};
+  \node[anchor=west,font=\scriptsize,text=VSPMuted] at (7.64,2.76) {微小偏移带来闪烁};
+  \fill[SHTURedSoft,rounded corners=5pt] (10.15,2.54) rectangle (12.68,3.36);
+  \node[font=\footnotesize\bfseries,text=SHTURed] at (11.42,3.08) {存储 4× · 易闪烁};
+  \node[font=\scriptsize,text=VSPMuted] at (11.42,2.76) {帧间缺少运动约束};
+
+  % Row 3: 4-frame window (highlighted)
+  \fill[SHTURedSoft!45,rounded corners=5pt] (0.28,0.52) rectangle (12.92,2.08);
+  \draw[SHTURed,rounded corners=5pt,line width=1.1pt] (0.28,0.52) rectangle (12.92,2.08);
+  \fill[SHTURed] (0.65,1.62) circle (7.5pt);
+  \node[text=white,font=\footnotesize\bfseries] at (0.65,1.62) {3};
+  \node[anchor=west,font=\small\bfseries,text=SHTURed] at (0.98,1.62) {4 帧时间窗};
+  \node[anchor=west,font=\scriptsize,text=black!75] at (0.48,1.12) {共享 1 组 4D 高斯};
+  \fill[white,rounded corners=5pt] (3.35,0.74) rectangle (7.42,1.82);
+  \draw[SHTURed,rounded corners=5pt,line width=1pt] (3.35,0.74) rectangle (7.42,1.82);
+  \draw[->,SHTURed,line width=1.3pt] (3.70,1.24) -- (7.05,1.24);
+  \foreach \k in {0,1,2,3}{
+    \fill[SHTUDeep] (3.80+\k*1.04,1.24) circle (2.8pt);
+    \node[font=\scriptsize\bfseries,text=SHTUDeep] at (3.80+\k*1.04,0.95) {帧 \the\numexpr\k+1\relax};
+  }
+  \fill[SHTURed!30] (4.84,1.44) ellipse (0.32 and 0.12);
+  \node[font=\scriptsize\bfseries,text=SHTURed] at (5.38,1.62) {速度 $\mathbf{v}$ 连续滑过 4 帧};
+  \node[anchor=west,font=\scriptsize\bfseries,text=SHTUDeep] at (7.64,1.46) {只算 1 组 · 零抖动};
+  \node[anchor=west,font=\scriptsize,text=VSPMuted] at (7.64,1.10) {显存恒定可流式推进};
+  \fill[SHTUDeep!14,rounded corners=5pt] (10.15,0.88) rectangle (12.68,1.72);
+  \node[font=\footnotesize\bfseries,text=SHTUDeep] at (11.42,1.43) {省显存 · 省存储};
+  \node[font=\scriptsize,text=SHTUDeep] at (11.42,1.11) {一次预测，平滑 4 帧};
+\end{tikzpicture}%
+}%
+}%
+\par}
+\end{frame}
+
+\begin{frame}[t]{窗内只算一组 4D 高斯，靠速度和不透明度滑过 4 帧}
+\VSPtransition{slide}%
+\begin{columns}[c,onlytextwidth]
+  \begin{column}{.60\textwidth}
+    \VSPvideo[loop=1&autoplay=1&muted=1&controls=0]{practice/Presentation-WebMotion/media/gaussian-motion.mp4}{%
+      \includegraphics[width=\linewidth]{practice/Presentation-WebMotion/media/gaussian-motion.png}%
+    }
+  \end{column}
+  \begin{column}{.37\textwidth}
+    \small
+    \begin{vspquoteblue}{位置随时间滑动}
+      \centering $\mu_x(t) = \mu_x + \mathbf{v}\,(t - \mu_t)$\par\smallskip
+      \raggedright 只存中心 $\mu_x$、时刻 $\mu_t$ 与速度 $\mathbf{v}$，任意窗内时刻 $t$ 直接算出落点。
+    \end{vspquoteblue}
+    \vspace{2pt}
+    \begin{vspquote}{浓淡随时间平滑淡入淡出}
+      \centering $\alpha(t) = \alpha\exp\bigl[-\frac{(t-\mu_t)^2}{2\sigma_t^2}\bigr]$\par\smallskip
+      \raggedright 时间宽度 $\sigma_t$ 控制可见范围，新出现或遮挡区域自然过渡，无生硬突变。
+    \end{vspquote}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{为什么要重叠一帧}
+
+\begin{frame}[t]{不重叠会切窗跳变，重叠 1 帧把两窗钉齐}
+\VSPtransition{slide}%
+{\centering
+\VSPhtml{practice/Presentation-WebMotion/anim/window-overlap.html}{%
+\resizebox{.92\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm,>=Stealth]
+  \draw[black!14,rounded corners=6pt,line width=0.8pt] (0,0) rectangle (13.2,5.65);
+  \fill[SHTURed] (0.35,5.30) circle (2.2pt);
+  \node[anchor=west,font=\small\bfseries,text=black!85] at (0.52,5.30) {为什么要重叠 1 帧？不重叠断层 vs 重叠对齐（网页版支持交互切换）};
+  \draw[black!12] (0.25,5.02) -- (12.95,5.02);
+
+  % Left card: O=0
+  \fill[black!2,rounded corners=5pt] (0.30,0.40) rectangle (6.40,4.82);
+  \draw[black!16,rounded corners=5pt] (0.30,0.40) rectangle (6.40,4.82);
+  \node[anchor=west,font=\footnotesize\bfseries,text=SHTUDeep] at (0.50,4.46) {无重叠（$O=0$）：独立预测，切窗必跳};
+  \foreach \f in {1,...,8}{
+    \node[font=\scriptsize\bfseries,text=VSPMuted] at (0.45+\f*0.68,3.96) {\f};
+  }
+  \fill[SHTUDeep!18,rounded corners=3pt] (0.85,3.26) rectangle (3.42,3.68);
+  \draw[SHTUDeep,rounded corners=3pt] (0.85,3.26) rectangle (3.42,3.68);
+  \node[font=\scriptsize\bfseries,text=SHTUDeep] at (2.14,3.47) {窗 A（1--4）};
+  \fill[SHTURedSoft,rounded corners=3pt] (3.58,2.68) rectangle (6.15,3.10);
+  \draw[SHTURed,rounded corners=3pt] (3.58,2.68) rectangle (6.15,3.10);
+  \node[font=\scriptsize\bfseries,text=SHTURed] at (4.86,2.89) {窗 B（5--8）};
+  \draw[SHTURed,dashed,line width=1.1pt] (3.50,2.50) -- (3.50,4.10);
+  % Jump trajectory
+  \draw[SHTUDeep,line width=1.6pt] (0.95,1.05) -- (3.35,1.52);
+  \draw[SHTURed,line width=1.6pt] (3.65,2.08) -- (6.05,2.42);
+  \draw[SHTURed,dashed,line width=1pt] (3.35,1.52) -- (3.65,2.08);
+  \fill[SHTURedSoft] (3.50,1.80) circle (7pt);
+  \draw[SHTURed] (3.50,1.80) circle (7pt);
+  \node[font=\scriptsize\bfseries,text=SHTURed] at (3.50,1.80) {!};
+  \node[font=\scriptsize\bfseries,text=SHTURed] at (3.50,0.72) {第 4 $\to$ 5 帧没有共同帧，位置瞬间跳变};
+
+  % Right card: O=1
+  \fill[SHTURedSoft!35,rounded corners=5pt] (6.75,0.40) rectangle (12.90,4.82);
+  \draw[SHTURed,rounded corners=5pt,line width=1pt] (6.75,0.40) rectangle (12.90,4.82);
+  \node[anchor=west,font=\footnotesize\bfseries,text=SHTURed] at (6.95,4.46) {重叠 1 帧（$O=1$）：第 4 帧钉齐，无缝接力};
+  \foreach \f in {1,...,7}{
+    \node[font=\scriptsize\bfseries,text=VSPMuted] at (6.95+\f*0.76,3.96) {\f};
+  }
+  \fill[SHTUDeep!18,rounded corners=3pt] (7.40,3.26) rectangle (10.30,3.68);
+  \draw[SHTUDeep,rounded corners=3pt] (7.40,3.26) rectangle (10.30,3.68);
+  \node[font=\scriptsize\bfseries,text=SHTUDeep] at (8.85,3.47) {窗 A（1--4）};
+  \fill[SHTURedSoft,rounded corners=3pt] (9.68,2.68) rectangle (12.58,3.10);
+  \draw[SHTURed,rounded corners=3pt] (9.68,2.68) rectangle (12.58,3.10);
+  \node[font=\scriptsize\bfseries,text=SHTURed] at (11.13,2.89) {窗 B（4--7）};
+  % Overlap highlight frame 4
+  \draw[SHTURed,dashed,line width=1.1pt,rounded corners=3pt] (9.66,2.60) rectangle (10.32,3.76);
+  \node[font=\scriptsize\bfseries,text=SHTURed] at (10.00,2.38) {重叠第 4 帧};
+  % Smooth trajectory meeting at frame 4
+  \draw[SHTUDeep,line width=1.6pt] (7.50,1.05) -- (10.00,1.62);
+  \draw[SHTURed,line width=1.6pt] (10.00,1.62) -- (12.45,2.20);
+  \fill[white] (10.00,1.62) circle (4.5pt);
+  \draw[SHTURed,line width=1.3pt] (10.00,1.62) circle (4.5pt);
+  \fill[SHTURed] (10.00,1.62) circle (1.8pt);
+  \node[font=\scriptsize\bfseries,text=SHTUDeep] at (9.82,0.72) {训练对齐第 4 帧 $\Rightarrow$ 播放 1--4 用 A、5--7 用 B};
+\end{tikzpicture}%
+}%
+}%
+\par}
+\vspace{2pt}
+\only<1>{\centering\footnotesize\VSPmark{步骤 1 / 2} \textbf{无重叠（$O=0$）：}两窗各自独立前向，没有共同帧作参照，切到第 5 帧必然断层跳变。}%
+\only<2>{\centering\footnotesize\VSPmark{步骤 2 / 2} \textbf{重叠 1 帧（$O=1$）：}窗 B 也读入并渲染第 4 帧，训练时钉齐两窗边界，第 5 帧无缝接上。}%
+\end{frame}
+
+\begin{frame}[t]{重叠 1 帧分工明确：训练当钉子，播放只用前窗}
+\VSPtransition{fade}%
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{.32\textwidth}\VSPstat[SHTUDeep]{$W = 4$}{单窗帧数}{窗内共享一组 4D 高斯}\end{column}
+  \begin{column}{.32\textwidth}\VSPstat{$O = 1$}{相邻重叠帧}{第 4、7 帧为交接基准}\end{column}
+  \begin{column}{.32\textwidth}\VSPstat[SHTUDeep]{$S = 3$}{滑动步长}{每窗新推进 $W - O$ 帧}\end{column}
+\end{columns}
+
+\vspace{10pt}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{.48\textwidth}
+    \begin{vspquoteblue}{训练阶段：把第 4 帧当成缝合钉子}
+      窗 A 与窗 B 在同一视角各自渲染第 4 帧，直接约束两张渲染图的像素差趋近于零：
+      \begin{itemize}
+        \item 不必在两窗之间强行配对单个高斯
+        \item 只钉齐交接帧，不限制第 5 帧继续运动
+      \end{itemize}
+    \end{vspquoteblue}
+  \end{column}
+  \begin{column}{.48\textwidth}
+    \begin{vspquote}{播放阶段：只用最早覆盖它的窗}
+      重叠帧并不会把两张图混合叠加：
+      \begin{itemize}
+        \item 第 1--4 帧用窗 A，第 5--7 帧切窗 B
+        \item 第 4 帧给窗 B 提供接力起点，让第 5 帧自然接上窗 A 的落点
+      \end{itemize}
+    \end{vspquote}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\section{Web Motion 用法}
+
+\begin{frame}[t,fragile]{三个宏把动画与视频接入标准 Beamer 讲稿}
+\VSPtransition{slide}%
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{.54\textwidth}
+\begin{lstlisting}[language=TeX,basicstyle=\ttfamily\scriptsize]
+% 1. Frame transition for web player
+\VSPtransition{slide}
+% 2. Interactive HTML/SVG + PDF fallback
+\VSPhtml{practice/.../anim/window-why.html}{%
+  \begin{tikzpicture}...\end{tikzpicture}%
+}
+% 3. Autoplaying looping video + poster
+\VSPvideo[loop=1&autoplay=1&muted=1]{%
+  practice/.../media/gaussian-motion.mp4
+}{%
+  \includegraphics[width=\linewidth]{poster.png}%
+}
+\end{lstlisting}
+  \end{column}
+  \begin{column}{.43\textwidth}
+    \small
+    \begin{vspquoteblue}{Beamer-First 渲染链路}
+      XeLaTeX 掌控 100\% 排版与公式；导出器将 PDF 转为逐页矢量 SVG，并在宏标注的精确外框上叠加视频或 \texttt{iframe}。
+    \end{vspquoteblue}
+    \vspace{2pt}
+    \begin{vspquote}{双端一致，静态不残缺}
+      \begin{itemize}
+        \item 打印或发审稿 PDF：展示清晰矢量图与封面
+        \item 浏览器现场演示：动效与 \texttt{\textbackslash pause} 自动联动
+      \end{itemize}
+    \end{vspquote}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}[t,fragile]{一行命令导出离线可播的交互网页}
+\VSPtransition{fade}%
+\VSPsteps{写标准 TeX,XeLaTeX 出 PDF,导出 Web Motion,浏览器全屏演示}
+
+\vspace{2pt}
+\begin{columns}[T,onlytextwidth]
+  \begin{column}{.54\textwidth}
+\begin{lstlisting}[language=bash,basicstyle=\ttfamily\scriptsize]
+# Run from repo root to export standalone HTML
+DECK=practice/Presentation-WebMotion
+vsp-beamer html "$DECK/Presentation-WebMotion.tex" \
+  --output /tmp/webmotion-demo
+\end{lstlisting}
+    \vspace{2pt}
+    \begin{vspquoteblue}{现场快捷键}
+      \small
+      \VSPchip{Left / Right} 翻页或步进 \quad
+      \VSPchip[SHTUGold]{F} 全屏 \quad
+      \VSPchip{O} 总览
+    \end{vspquoteblue}
+  \end{column}
+  \begin{column}{.43\textwidth}
+    \small
+    \begin{vspquote}{动画组件也可独立复用}
+      本示例的 \texttt{anim/*.html} 零外部依赖，支持 \texttt{file://} 直接打开：
+      \begin{itemize}
+        \item 独立浏览时自动循环播放
+        \item 嵌入幻灯片时监听 \texttt{vsp-slide-step} 消息，随翻页自动切阶段
+      \end{itemize}
+    \end{vspquote}
+  \end{column}
+\end{columns}
+\end{frame}
+
+\VSPendframe{立志成才 \quad 报国裕民}
+\end{document}

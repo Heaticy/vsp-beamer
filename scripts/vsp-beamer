@@ -23,6 +23,9 @@ Commands:
   rollback                    Switch back to the previous installed release
   uninstall                   Remove the user-level runtime and command link
   package [--output FILE]     Build a TDS archive from a source checkout
+  html INPUT.tex|INPUT.pdf [--output DIR] [--base-dir DIR]
+       [--transition fade|slide|none] [--title TEXT]
+                              Export an offline SVG deck with media overlays
 EOF
 }
 
@@ -83,11 +86,17 @@ copy_runtime() {
   printf '%s\0' vsp-beamer.version >> "$manifest"
 }
 
+copy_web() {
+  mkdir -p "$2/share/web"
+  cp "$1/scripts/"{export-html.py,web-player.html} "$2/share/web/"
+}
+
 stage_release() {
   local root="$1" release="$2" version="$3" url="$4"
   mkdir -p "$release/bin" "$release/doc"
   copy_runtime "$root" "$release/tex" "$version" "$release/doc/runtime.manifest"
   cp "$root/scripts/vsp-beamer" "$release/bin/vsp-beamer"
+  copy_web "$root" "$release"
   chmod 755 "$release/bin/vsp-beamer"
   cp "$root/README.md" "$root/CHANGELOG.md" "$root/LICENSE" "$root/THIRD_PARTY_ASSETS.md" "$root/VERSION" "$release/doc/"
   printf '%s\n' "$url" > "$release/source-url"
@@ -298,6 +307,7 @@ package_tds() (
   copy_runtime "$root" "$stage/tex/latex/vsp-beamer" "$version" \
     "$stage/doc/latex/vsp-beamer/runtime.manifest"
   cp "$root/scripts/vsp-beamer" "$stage/scripts/vsp-beamer/"
+  copy_web "$root" "$stage"
   cp "$root/README.md" "$root/CHANGELOG.md" "$root/LICENSE" "$root/THIRD_PARTY_ASSETS.md" "$root/VERSION" "$stage/doc/latex/vsp-beamer/"
   tar -C "$stage" -czf "$output" .
   printf '%s\n' "$output"
@@ -307,6 +317,14 @@ command="${1:-}"
 [[ -n "$command" ]] || { usage; exit 2; }
 shift
 case "$command" in
+  html)
+    for web in "$SCRIPT_DIR" "$DEFAULT_SOURCE/share/web" "$DEFAULT_SOURCE/../share/web"; do
+      if [[ -f "$web/export-html.py" ]]; then
+        exec python3 "$web/export-html.py" "$@"
+      fi
+    done
+    die "HTML exporter missing; reinstall VSP-Beamer"
+    ;;
   install)
     source="$DEFAULT_SOURCE"
     if [[ "${1:-}" == --from ]]; then [[ $# -ge 2 ]] || die "--from requires a path"; source="$2"; shift 2; fi

@@ -2,6 +2,11 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.6.0 - 2026-12-16
+
+- Export XeLaTeX slides to an offline SVG player with `vsp-beamer html` or `make html`. Beamer overlays advance without restarting unchanged media.
+- Add `\VSPvideo`, `\VSPhtml` and `\VSPtransition` for optional web playback while keeping printable PDF fallbacks. Include the exporter and player in user installations and TDS archives.
+
 ## v0.5.0 - 2026-12-14
 
 - Split the shared core theme into `src/core/*.tex` as the single editing source of truth, assembled into the committed `themes/beamerthemeVSP.sty` in the fixed order defined by `scripts/sync-sources.py`; other theme entries remain unchanged.

@@ -55,7 +55,7 @@ If the user asks for full execution, continue through export unless blocked. If 
 - Prefer ShanghaiTech-branded themes: `tutorial-red-shtu` for teaching, `report-red-shtu` for reports. Use unbranded themes only when the user explicitly requests no ShanghaiTech branding.
 - Keep reusable layout and typography in the shared theme or the layer that owns the design; keep `.tex` semantic and concise.
 - Use local repository-relative assets; do not add remote image/font dependencies.
-- Do not introduce Node.js, npm, TypeScript, Marp directives, HTML wrappers, or CSS.
+- Keep layout in Beamer, not HTML/CSS. No Node.js, npm, TypeScript or Marp directives. For web playback, route to `export`: use `\VSPvideo`, `\VSPhtml` with printable fallbacks and optional `\VSPtransition`, then `make html INPUT=slides.tex` or `vsp-beamer html slides.pdf`.
 - Preserve unrelated user changes and isolate theme-specific behavior with existing option conditionals.
 - Put generated PDFs under `build/`; do not recreate `dist/`.
 - After shared theme, font, Makefile, asset, or audit changes, run `make check`.

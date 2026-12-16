@@ -13,7 +13,7 @@ SNAPSHOTS = ROOT / 'skills/vsp-beamer/references/templates'
 MODULES = (
     'options', 'fonts', 'palette', 'appearance', 'typography', 'frame',
     'cover', 'sections', 'end', 'speaker', 'callouts', 'listings',
-    'minimus', 'hooks',
+    'minimus', 'webmedia', 'hooks',
 )
 
 

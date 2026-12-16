@@ -97,6 +97,11 @@ render: check-sources
 package: release-check
 	@./scripts/vsp-beamer package --output "$(PACKAGE)"
 
+.PHONY: html
+html: check-sources
+	@test -n "$(INPUT)" || { echo 'Usage: make html INPUT=slides.tex|slides.pdf [OUTPUT=directory]' >&2; exit 2; }
+	@./scripts/vsp-beamer html "$(INPUT)" $(if $(OUTPUT),--output "$(OUTPUT)")
+
 install:
 	@./scripts/vsp-beamer install --from "$(CURDIR)"
 
