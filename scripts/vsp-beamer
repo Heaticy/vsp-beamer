@@ -23,9 +23,9 @@ Commands:
   rollback                    Switch back to the previous installed release
   uninstall                   Remove the user-level runtime and command link
   package [--output FILE]     Build a TDS archive from a source checkout
-  html INPUT.tex|INPUT.pdf [--output DIR] [--base-dir DIR]
+  html INPUT.tex|INPUT.pdf [--output DIR] [--zip PATH] [--base-dir DIR]
        [--transition fade|slide|none] [--title TEXT]
-                              Export an offline SVG deck with media overlays
+                              Export an offline SVG deck and optional web/ ZIP
 EOF
 }
 

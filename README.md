@@ -48,7 +48,7 @@ make layout-check
 
 ```bash
 make release
-# build/vsp-beamer-0.6.0.tds.tar.gz
+# build/vsp-beamer-0.6.1.tds.tar.gz
 ```
 
 修改 `src/core/*.tex` 或 `templates/*.tex` 后，显式同步公共主题与 Skill 模板快照（`make check` 与构建打包在不一致时会报错，不会自动覆盖）：
@@ -119,12 +119,13 @@ VSP_SKIP_UPDATE_CHECK=1 make
 
 ```bash
 make html INPUT=templates/presentation-bluepink.tex
-# build/html/presentation-bluepink/index.html；可用 OUTPUT=目录 指定位置
-vsp-beamer html slides.pdf --base-dir ./source --output ./show --transition fade --title '报告'
+# build/html/presentation-bluepink/index.html；可用 OUTPUT=目录 指定位置，ZIP=talk.zip 同时打包
+vsp-beamer html slides.pdf --base-dir ./source --output ./show --zip talk.zip --transition fade --title '报告'
 ```
 
-未安装时把 `vsp-beamer` 换成 `./scripts/vsp-beamer`。`.tex` 输入会先在临时目录中编译；已有 PDF 可用 `--base-dir` 指向原文稿目录。将整个输出目录一起分发，用浏览器直接打开 `index.html` 或通过 HTTP 播放。方向键、空格、翻页键、左右边缘点击或滑动切页，`Home`/`End` 跳首尾，`F` 全屏，`G` 总览，`Esc` 退出总览或全屏，`#3` 定位 PDF 第 3 页。
+未安装时把 `vsp-beamer` 换成 `./scripts/vsp-beamer`。`.tex` 输入会先在临时目录中编译；已有 PDF 可用 `--base-dir` 指向原文稿目录。将整个输出目录一起分发，或使用 `--zip` / `ZIP=` 打包，解压后打开 `web/index.html` 离线播放，PDF 保持静态回退。方向键、空格、翻页键、点击画面左 1/3 后退、其余区域前进（避开交互控件）或滑动切页，`Home`/`End` 跳首尾，`F` 全屏，`G` 总览，`Esc` 退出总览或全屏，`#3` 定位 PDF 第 3 页；视频解码失败时露出静态封面，翻页失败可重试，媒体元素支持 `data-src`/`data-poster`。`make check` 会自动执行 `make web-check` 核对 WebMotion 离线包。
 
+`--output` 请使用新目录、空目录或本版管理的专用目录；遇到 v0.6.0 旧目录或混入未管理文件时请更换输出目录。`--zip`（或 `ZIP=`）建议放在输出目录之外，避免覆盖其他 ZIP。
 在 frame 内添加可选媒体，最后一个参数是 PDF 中保留的静态内容，其完整盒子决定网页覆盖位置。请让动画和静态图宽高比一致：
 
 ```tex
@@ -149,7 +150,7 @@ skills/vsp-beamer/      Agent Skill 入口
 docs/                   开发和主题说明
 build/                  PDF 构建产物，不提交
 .beamer-cache/           LaTeX 中间文件，不提交
-VERSION                 当前发行版版本（v0.6.0）
+VERSION                 当前发行版版本（v0.6.1）
 scripts/                源码同步、PDF 审计、布局基线对比、更新检查和安装管理器
 ```
 

@@ -23,8 +23,9 @@ Create concise semantic `.tex`. Rendering belongs to the render capability unles
 6. Choose columns/rows/full-width figures from actual image dimensions and information density.
 7. Use `keepaspectratio`; never force both dimensions without an intentional crop.
 8. Use local repository-relative assets only.
-9. Do not copy Marp HTML classes or CSS. Follow `../../references/vsp-marp-parity.md` for semantic mappings.
-10. Keep theme logic and typography out of the document source.
+9. For research video presentations, default to keyboard/clicker-driven Beamer frames: use `\VSPvideo` with static printable fallbacks for cover, step-by-step, side-by-side, or pre-composited comparison layouts; add interactive controls (`\VSPhtml` widgets) only when explicitly requested.
+10. Do not copy Marp HTML classes or CSS. Follow `../../references/vsp-marp-parity.md` for semantic mappings.
+11. Keep theme logic and typography out of the document source.
 
 ## Output
 

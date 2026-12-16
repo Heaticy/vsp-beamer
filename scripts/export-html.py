@@ -2,6 +2,8 @@
 
 import argparse
 import concurrent.futures
+from contextlib import ExitStack
+import hashlib
 import html.parser
 import itertools
 import json
@@ -12,9 +14,12 @@ import shutil
 import subprocess
 import tempfile
 from urllib.parse import parse_qsl, quote, unquote, urlsplit
+import zipfile
+import zlib
 
 HERE = Path(__file__).resolve().parent
 TRANSITIONS = ('fade', 'slide', 'none')
+MARKER = '.vsp-beamer-export'
 
 # Use MuPDF's PDF string decoder, page label number tree and coordinate
 # transform (including inherited page boxes), not a regex over PDF syntax.
@@ -56,7 +61,7 @@ class References(html.parser.HTMLParser):
         for key, value in attrs:
             if not value:
                 continue
-            if key in ('src', 'poster', 'xlink:href') or (
+            if key in ('src', 'poster', 'data-src', 'data-poster', 'xlink:href') or (
                     key == 'href' and tag in ('link', 'use', 'image')) or (key == 'data' and tag == 'object'):
                 self.urls.add(value)
             if key == 'srcset' and not value.startswith('data:'):
@@ -92,8 +97,7 @@ class Media:
             return
         self.copied[dest] = source
         dest.parent.mkdir(parents=True, exist_ok=True)
-        if source != dest:
-            shutil.copyfile(source, dest)
+        shutil.copyfile(source, dest)
         for url in dependencies(source):
             child = (source.parent / url).resolve()
             target = (dest.parent / url).resolve()
@@ -105,7 +109,7 @@ class Media:
         for i, root in enumerate(self.roots):
             path = (root / name).resolve()
             if path.is_dir():
-                path /= 'index.html'
+                path = (path / 'index.html').resolve()
             if path.is_file() and root in path.parents:
                 relative = path.relative_to(root)
                 # Preserve media/clip.mp4 while distinguishing it from clip.mp4
@@ -151,9 +155,75 @@ def inspect_pdf(pdf, tmp, media, default):
     return pages
 
 
-def export(args, tmp):
-    src = args.input.resolve(strict=True)
-    out = (args.output or Path('build/html') / src.stem).resolve()
+def deck_files(folder):
+    # Do not silently skip inaccessible directories or follow symlinks when
+    # deciding whether an existing tree belongs entirely to the exporter.
+    paths = sorted(folder.iterdir())
+    if not paths:
+        raise ValueError(f'unmanaged empty export directory: {folder}')
+    for path in paths:
+        if path.is_symlink() or '\\' in path.name:
+            raise ValueError(f'unsupported export path: {path}')
+        if path.is_dir():
+            yield from deck_files(path)
+        elif path.is_file():
+            yield path
+        else:
+            raise ValueError(f'unmanaged export entry: {path}')
+
+
+def crc(path):
+    value = 0
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            value = zlib.crc32(block, value)
+    return value
+
+
+def stamp(entries):
+    digest = hashlib.sha256()
+    for name, checksum in entries:
+        digest.update(f'{name}\0{checksum}\0'.encode())
+    return b'vsp-beamer html ' + digest.hexdigest().encode()
+
+
+def zip_stamp(archive):
+    return stamp((entry.filename, entry.CRC) for entry in archive.infolist())
+
+
+def deck_stamp(folder):
+    return stamp(('web/' + path.relative_to(folder).as_posix(), crc(path))
+                 for path in deck_files(folder) if path != folder / MARKER)
+
+
+def check_targets(out, bundle):
+    if out.is_symlink() or (out.exists() and not out.is_dir()):
+        raise ValueError(f'expected a dedicated output directory: {out}')
+    if out.exists() and any(out.iterdir()):
+        marker = out / MARKER
+        if (marker.is_symlink() or not marker.is_file() or marker.read_bytes() != deck_stamp(out)):
+            raise ValueError(f'unmanaged or modified output; choose a new --output directory: {out}')
+    if bundle and (bundle.is_symlink() or bundle.exists()):
+        if not bundle.is_symlink() and bundle.is_file() and zipfile.is_zipfile(bundle):
+            with zipfile.ZipFile(bundle) as archive:
+                if archive.comment == zip_stamp(archive):
+                    return
+        raise ValueError(f'refusing to replace an unmanaged ZIP: {bundle}')
+
+
+def write_bundle(folder, bundle):
+    with zipfile.ZipFile(bundle, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
+        for path in deck_files(folder):
+            name = 'web/' + path.relative_to(folder).as_posix()
+            # Already compressed videos and images need no second encode.
+            stored = path.suffix.lower() in ('.mp4', '.webm', '.png', '.jpg', '.jpeg', '.webp')
+            archive.write(path, name, compress_type=zipfile.ZIP_STORED if stored else None)
+        # Reuse the CRCs just computed by ZipFile instead of rereading the media.
+        archive.comment = zip_stamp(archive)
+        return archive.comment
+
+
+def render_deck(args, src, tmp, out):
     tex = src.suffix.lower() == '.tex'
     if not tex and src.suffix.lower() != '.pdf':
         raise ValueError('expected a .tex or .pdf input')
@@ -162,8 +232,9 @@ def export(args, tmp):
             raise ValueError(f'{tool} is required (install mupdf-tools, poppler-utils; latexmk and texlive-xetex for TeX)')
     pdf = compile_tex(src, tmp) if tex else src
     roots = [src.parent if tex else None, args.base_dir, pdf.parent, Path.cwd()]
-    pages = inspect_pdf(pdf, tmp, Media(roots, out / 'media'), args.transition)
-    (out / 'pages').mkdir(parents=True, exist_ok=True)
+    media = Media(roots, out / 'media')
+    pages = inspect_pdf(pdf, tmp, media, args.transition)
+    (out / 'pages').mkdir(parents=True)
 
     def render(number):
         subprocess.run(['pdftocairo', '-svg', '-f', str(number), '-l', str(number),
@@ -175,13 +246,66 @@ def export(args, tmp):
     template = (HERE / 'web-player.html').read_text(encoding='utf-8')
     manifest = json.dumps(dict(title=args.title or src.stem, pages=pages)).replace('<', r'\u003c')
     (out / 'index.html').write_text(template.replace('__VSP_DECK__', manifest), encoding='utf-8')
+    return media.copied.values()
+
+
+def target(path):
+    if path.is_symlink():
+        raise ValueError(f'refusing to replace a symlink: {path}')
+    return path.resolve()
+
+
+def export(args, tmp):
+    src = args.input.resolve(strict=True)
+    out = target(args.output or Path('build/html') / src.stem)
+    bundle = target(args.zip) if args.zip else None
+    cwd = Path.cwd()
+    if out == cwd or out in cwd.parents or out in src.parents:
+        raise ValueError(f'choose a dedicated output directory that does not contain the input or cwd: {out}')
+    if bundle and (bundle == src or bundle == out or out in bundle.parents or bundle in out.parents):
+        raise ValueError('choose a separate --zip path outside the output directory')
+
+    # Stage each artifact on its destination filesystem. The directory can be
+    # rolled back until the final atomic ZIP replacement succeeds.
+    with ExitStack() as stack:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        work = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=out.parent)))
+        fresh, previous = work / 'web', work / 'previous'
+        sources = render_deck(args, src, tmp, fresh)
+        if any(path == bundle or out in path.parents for path in sources):
+            raise ValueError('output directory or ZIP conflicts with source media')
+        if bundle:
+            bundle.parent.mkdir(parents=True, exist_ok=True)
+            staged = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=bundle.parent))) / 'web.zip'
+            signature = write_bundle(fresh, staged)
+        else:
+            signature = deck_stamp(fresh)
+        (fresh / MARKER).write_bytes(signature)
+        check_targets(out, bundle)
+        try:
+            if out.exists():
+                out.replace(previous)
+            fresh.replace(out)
+            if bundle:
+                staged.replace(bundle)
+        except BaseException:
+            if not fresh.exists():
+                out.replace(fresh)
+            if previous.exists():
+                previous.replace(out)
+            raise
     print(out / 'index.html')
+    if bundle:
+        print(bundle)
 
 
 def main():
     parser = argparse.ArgumentParser(prog='vsp-beamer html', description=__doc__)
     parser.add_argument('input', type=Path, metavar='INPUT.tex|INPUT.pdf')
-    parser.add_argument('--output', type=Path, metavar='DIR', help='default: build/html/<stem>')
+    parser.add_argument('--output', type=Path, metavar='DIR',
+                        help='new, empty or unmodified export directory (default: build/html/<stem>)')
+    parser.add_argument('--zip', type=Path, metavar='PATH',
+                        help='also write web/index.html and its assets to a ZIP outside DIR')
     parser.add_argument('--base-dir', type=Path, metavar='DIR', help='additional media directory')
     parser.add_argument('--transition', choices=TRANSITIONS, default='fade')
     parser.add_argument('--title', help='browser tab title')
@@ -189,7 +313,7 @@ def main():
     try:
         with tempfile.TemporaryDirectory() as tmp:
             export(args, Path(tmp))
-    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+    except (OSError, ValueError, subprocess.CalledProcessError, zipfile.BadZipFile) as error:
         parser.exit(1, f'{parser.prog}: {error}\n')
 
 

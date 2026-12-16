@@ -2,6 +2,12 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.6.1 - 2026-12-16
+
+- Add `--zip` / `ZIP=` support to `vsp-beamer html` and `make html` to package offline presentations (`web/index.html` alongside static PDF fallbacks).
+- Add `make web-check` (run automatically by `make check`) to validate the WebMotion offline bundle.
+- Update player navigation to CS280-style click zones (left third goes back, remaining area advances, ignoring interactive controls), reveal poster/cover on video decode failure, allow retrying failed page turns, and support `data-src`/`data-poster`.
+
 ## v0.6.0 - 2026-12-16
 
 - Export XeLaTeX slides to an offline SVG player with `vsp-beamer html` or `make html`. Beamer overlays advance without restarting unchanged media.

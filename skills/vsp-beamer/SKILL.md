@@ -56,6 +56,7 @@ If the user asks for full execution, continue through export unless blocked. If 
 - Keep reusable layout and typography in the shared theme or the layer that owns the design; keep `.tex` semantic and concise.
 - Use local repository-relative assets; do not add remote image/font dependencies.
 - Keep layout in Beamer, not HTML/CSS. No Node.js, npm, TypeScript or Marp directives. For web playback, route to `export`: use `\VSPvideo`, `\VSPhtml` with printable fallbacks and optional `\VSPtransition`, then `make html INPUT=slides.tex` or `vsp-beamer html slides.pdf`.
+- For research video presentations, default to keyboard/clicker-driven Beamer slides: use `\VSPvideo` for cover, step-by-step, side-by-side, or pre-composited comparison layouts with static printable fallbacks; add interactive controls only when explicitly requested.
 - Preserve unrelated user changes and isolate theme-specific behavior with existing option conditionals.
 - Put generated PDFs under `build/`; do not recreate `dist/`.
 - After shared theme, font, Makefile, asset, or audit changes, run `make check`.

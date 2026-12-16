@@ -27,8 +27,8 @@ Deliver editable sources and verified PDFs without committing transient build st
 ## Offline web export
 
 - Keep all typography and layout in XeLaTeX. Use `\VSPvideo[loop=1&autoplay=1&muted=1&controls=0]{media/clip.mp4}{fallback}` or `\VSPhtml[bg=white]{media/scene.html}{fallback}` with a static graphic or TikZ box of the same aspect ratio. `\VSPtransition{slide}` overrides the default fade; `none` disables frame motion.
-- Run `make html INPUT=slides.tex [OUTPUT=directory]` or `vsp-beamer html slides.pdf --base-dir source --output build/html/slides` (checkout: `./scripts/vsp-beamer`). Requires Python 3, MuPDF `mutool` 1.23+ and `pdftocairo`.
-- Hand off the entire output directory. Open `index.html` offline and check overlays, video continuity and PDF fallbacks. HTML animations must play standalone and may listen for `vsp-slide-step` messages (`frame`, one-based `step`, `totalSteps`).
+- Run `make html INPUT=slides.tex [OUTPUT=directory] [ZIP=talk.zip]` or `vsp-beamer html slides.pdf --base-dir source --output show --zip talk.zip` (checkout: `./scripts/vsp-beamer`). Requires Python 3, MuPDF `mutool` 1.23+ and `pdftocairo`. `make check` automatically runs `make web-check` to verify the WebMotion offline bundle.
+- Hand off the entire output directory or the zip archive (extract and open `web/index.html` offline; PDFs remain static). Check overlays, video continuity, `data-src`/`data-poster` media, poster fallback on video decode failure, retryable page turns, and CS280 click zones (left third back, rest forward, skipping interactive controls). HTML animations must play standalone and may listen for `vsp-slide-step` messages (`frame`, one-based `step`, `totalSteps`).
 
 ## Output
 
