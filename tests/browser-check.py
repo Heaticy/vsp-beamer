@@ -55,7 +55,69 @@ def motion(page, work):
     print('WebMotion: offline playback, retained iframe and poster fallback passed')
 
 
-def teaching(page, work):
+def check_layout(page, searching=False):
+    page.evaluate('''searching => {
+        const root = document.documentElement;
+        const viewport = `${innerWidth}x${innerHeight}`;
+        if (root.scrollWidth > root.clientWidth || document.body.scrollWidth > root.clientWidth)
+            throw Error(`${viewport}: horizontal overflow`);
+        const visible = node => node.checkVisibility({opacityProperty:true, visibilityProperty:true});
+        function bounds(id) {
+            const node = document.getElementById(id);
+            const box = node.getBoundingClientRect();
+            if (!visible(node) || !box.width || !box.height || box.left < 0 || box.top < 0 ||
+                box.right > innerWidth || box.bottom > innerHeight)
+                throw Error(`${viewport}: hidden or clipped #${id}: ${JSON.stringify(box)}`);
+            return box;
+        }
+        const stage = bounds('stage');
+        function outsideStage(id) {
+            const box = bounds(id);
+            if (box.left < stage.right && stage.left < box.right &&
+                box.top < stage.bottom && stage.top < box.bottom)
+                throw Error(`${viewport}: #${id} ${JSON.stringify(box)} overlaps #stage ${JSON.stringify(stage)}`);
+        }
+        if (!searching || visible(document.getElementById('hud'))) outsideStage('hud');
+        if (!searching || visible(document.getElementById('tools')))
+            ['tools', 'theme', 'find', 'overview'].forEach(outsideStage);
+        if (searching) ['search', 'query', 'count', 'prev', 'next', 'close'].forEach(outsideStage);
+    }''', searching)
+
+
+def controls(page, touch=False):
+    activate = page.tap if touch else page.click
+    expect(page.locator('#textLayer')).to_contain_text('Pipeline')
+    if not touch:
+        page.locator('#stage').hover()
+    activate('#theme')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'light')
+    expect(page.locator('#hud')).not_to_be_empty()
+    expect(page.locator('#hud')).not_to_have_css('opacity', '0')
+    check_layout(page)
+    activate('#theme')
+    expect(page.locator('html')).to_have_attribute('data-theme', 'dark')
+    activate('#find')
+    query = page.locator('#query')
+    expect(query).to_be_focused()
+    query.fill('写回')
+    expect(page.locator('#textLayer mark')).to_have_text('写回')
+    check_layout(page, searching=True)
+    count = page.locator('#count')
+    first = count.inner_text()
+    activate('#next')
+    expect(count).not_to_have_text(first)
+    activate('#prev')
+    expect(count).to_have_text(first)
+    activate('#close')
+    expect(page.locator('#search')).to_be_hidden()
+    activate('#overview')
+    expect(page.locator('#grid')).to_be_visible()
+    activate('#grid button:first-child')
+    expect(page.locator('#grid')).to_be_hidden()
+    expect(page.locator('#textLayer')).to_contain_text('Pipeline')
+
+
+def teaching(page, work, errors):
     source = ROOT / 'tests/layouts.tex'
     light = work / 'light.tex'
     light.write_text(source.read_text().replace('tutorial-tech-dark', 'tutorial-tech-light'))
@@ -93,6 +155,21 @@ def teaching(page, work):
     page.locator('#theme').click()
     expect(widget.locator('#theme')).to_have_text('dark')
     print('Teaching: selectable text, search, links, dual palettes and widget events passed')
+    page.goto(index + '#1')
+    controls(page)
+    page.keyboard.press('f')
+    page.wait_for_function('() => !!document.fullscreenElement')
+    controls(page)
+    page.keyboard.press('f')
+    page.wait_for_function('() => !document.fullscreenElement')
+    for width, height in [(390, 844), (844, 390)]:
+        with page.context.browser.new_context(offline=True, reduced_motion='reduce', is_mobile=True,
+                                              has_touch=True, viewport={'width': width, 'height': height}) as context:
+            phone = context.new_page()
+            phone.on('pageerror', lambda error: errors.append(str(error)))
+            phone.goto(index)
+            controls(phone, touch=True)
+    print('Teaching: desktop, fullscreen, portrait and landscape controls clear the slide')
     return paths['pdf']
 
 
@@ -122,12 +199,12 @@ def preview(page, work, pdf):
 def main(work):
     with sync_playwright() as runner:
         browser = runner.chromium.launch(executable_path=os.getenv('VSP_CHROMIUM'))
-        context = browser.new_context(offline=True, reduced_motion='reduce')
+        context = browser.new_context(offline=True, reduced_motion='reduce', viewport={'width': 1280, 'height': 720})
         page = context.new_page()
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         motion(page, work)
-        pdf = teaching(page, work)
+        pdf = teaching(page, work, errors)
         context.set_offline(False)
         preview(page, work, pdf)
         assert not errors, errors

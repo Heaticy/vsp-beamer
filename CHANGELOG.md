@@ -2,6 +2,10 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.7.1 - 2026-12-24
+
+- Move the offline web player’s toolbar and page number outside the slide, to the right on wide screens and below on narrow screens. Search opens in a bar below the slide. Keyboard shortcuts are unchanged.
+
 ## v0.7.0 - 2026-12-23
 
 - Add unified CLI workflows to `vsp-beamer` (`scripts/vsp-beamer` and user installations):

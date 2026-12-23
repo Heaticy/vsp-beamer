@@ -54,7 +54,7 @@ make layout-check
 
 ```bash
 make release
-# build/vsp-beamer-0.7.0.tds.tar.gz
+# build/vsp-beamer-0.7.1.tds.tar.gz
 ```
 
 修改 `src/core/*.tex` 或 `templates/*.tex` 后，显式同步公共主题与 Skill 模板快照（`make check` 与构建打包在不一致时会报错，不会自动覆盖）：
@@ -151,6 +151,8 @@ vsp-beamer html slides.pdf --light slides-light.pdf --base-dir ./source --output
 
 未安装时把 `vsp-beamer` 换成 `./scripts/vsp-beamer`。`.tex` 输入会先在临时目录中编译；已有 PDF 可用 `--base-dir` 指向原文稿目录（可重复指定）；`--light SECOND.pdf` 绑定配套浅色版 PDF（须与主稿页数和分步匹配）。将整个输出目录一起分发，或使用 `--zip` / `ZIP=` 打包（或用 `vsp-beamer build --all` 一次性产出），解压后打开 `web/index.html` 离线播放，PDF 保持静态回退。
 
+播放器工具栏和页码都在幻灯片画面外：宽屏时靠右，窄屏时靠下。搜索框在画面下方的底栏中打开。快捷键不变。
+
 播放器交互：方向键、空格、翻页键、点击画面左 1/3 后退、其余区域前进（避开链接、选区与交互控件）或滑动切页；`Home`/`End` 跳首尾，`F` 全屏，`G` 总览，`L` 切换深/浅色（提供 `--light` 时），`Ctrl+F` 或 `/` 页内搜索，`Esc` 关闭搜索、总览或退出全屏，`#3` 定位 PDF 第 3 页。支持页面文字选择与 PDF 内部/外部链接跳转（注意：网页端是在 SVG 幻灯片上方叠加透明文字与链接层，便于复制、搜索和跳转，不等价于完整的语义 HTML DOM）。视频解码失败时露出静态封面，翻页失败可重试，媒体元素支持 `data-src`/`data-poster`。`make check` 会自动执行 `make web-check` 与 `make cli-check`；开发机额外可执行 `make browser-check`（需 Python Playwright 与 Chromium）。
 
 `--output` 请使用新目录、空目录或本版管理的专用目录；遇到 v0.6.0 旧目录或混入未管理文件时请更换输出目录。`--zip`（或 `ZIP=`）建议放在输出目录之外，避免覆盖其他 ZIP。
@@ -178,7 +180,7 @@ skills/vsp-beamer/      Agent Skill 入口
 docs/                   开发和主题说明
 build/                  PDF 构建产物，不提交
 .beamer-cache/           LaTeX 中间文件，不提交
-VERSION                 当前发行版版本（v0.7.0）
+VERSION                 当前发行版版本（v0.7.1）
 scripts/                源码同步、统一 CLI（build/audit/preview/html）、PDF 审计、布局基线对比、Widget 脚本与安装管理器
 tests/                  布局/组件示例与自动化检查（layout.json、web-check.py、cli-check.py、browser-check.py）
 ```
