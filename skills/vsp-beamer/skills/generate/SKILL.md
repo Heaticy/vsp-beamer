@@ -5,7 +5,7 @@ description: Generate or migrate editable VSP-Beamer XeLaTeX source from Markdow
 
 # VSP-Beamer Generate
 
-Create concise semantic `.tex`. Rendering belongs to the render capability unless the user requested the complete workflow.
+Create concise semantic `.tex` — `.tex` is the sole presentation source (never treat JSON as a layout or slide-authoring language). Scope is slide decks only; do not promise automated migration of non-slide documents. Rendering belongs to the render capability unless the user requested the complete workflow.
 
 ## Inputs
 
@@ -20,10 +20,10 @@ Create concise semantic `.tex`. Rendering belongs to the render capability unles
 3. Use `\VSPtitleframe`, `\section`, `\VSPsectionframe` when needed, standard frames, and `\VSPendframe`.
 4. Keep normal slides near 3-6 primary points; split dense material instead of reducing global font sizes.
 5. Preserve formulas as TeX and use `[fragile]` for code frames (`lstlisting` blocks, never raw `verbatim`); use `\code{...}` for inline code, and `\begin{Code}*[language]` + `\lstinputlisting` for external code files (no `[fragile]` needed there). Center images/tables with `\begin{Figure}*[caption]` / `\begin{Table}[caption]` when a muted caption is wanted.
-6. Choose columns/rows/full-width figures from actual image dimensions and information density.
+6. Choose columns/rows/full-width figures from actual image dimensions and information density. When helpful, opt in to `\usepackage{vsp-layouts}` (`themes/vsp-layouts.sty`, see `tests/layouts.tex`) for `\VSPtwoCols{left}{right}`, `\VSPthreeCols{left}{mid}{right}`, `\VSPgrid{tl}{tr}{bl}{br}`, `\VSPimageText{image}{text}`, and `\VSPwidget[opts]{file}{height}[fallback]`.
 7. Use `keepaspectratio`; never force both dimensions without an intentional crop.
 8. Use local repository-relative assets only.
-9. For research video presentations, default to keyboard/clicker-driven Beamer frames: use `\VSPvideo` with static printable fallbacks for cover, step-by-step, side-by-side, or pre-composited comparison layouts; add interactive controls (`\VSPhtml` widgets) only when explicitly requested.
+9. For research video presentations, default to keyboard/clicker-driven Beamer frames: use `\VSPvideo` with static printable fallbacks for cover, step-by-step, side-by-side, or pre-composited comparison layouts; add interactive controls (`\VSPhtml` or `\VSPwidget` paired with `scripts/vsp-widget.js`, see `tests/widget.html`, protocol `vsp-slide-enter/leave/theme/step`) only when explicitly requested.
 10. Do not copy Marp HTML classes or CSS. Follow `../../references/vsp-marp-parity.md` for semantic mappings.
 11. Keep theme logic and typography out of the document source.
 

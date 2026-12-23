@@ -1,0 +1,43 @@
+\NeedsTeXFormat{LaTeX2e}[2020-10-01]
+\ProvidesPackage{vsp-layouts}[2026/12/23 v0.7.0 VSP slide layouts]
+
+% Size each cell against its enclosing line, even inside a column or list.
+% A zero-height first item aligns graphics and text at the top, not by baseline.
+\newcommand{\vsp@layoutcell}[2]{%
+  \begin{minipage}[t]{#1\linewidth}%
+    \vspace{0pt}\raggedright #2%
+  \end{minipage}}
+
+\newcommand{\VSPtwoCols}[2]{%
+  \par\noindent
+  \vsp@layoutcell{.48}{#1}\hfill
+  \vsp@layoutcell{.48}{#2}\par}
+
+\newcommand{\VSPthreeCols}[3]{%
+  \par\noindent
+  \vsp@layoutcell{.31}{#1}\hfill
+  \vsp@layoutcell{.31}{#2}\hfill
+  \vsp@layoutcell{.31}{#3}\par}
+
+\newcommand{\VSPgrid}[4]{%
+  \VSPtwoCols{#1}{#2}\medskip
+  \VSPtwoCols{#3}{#4}}
+
+\newcommand{\VSPimageText}[2]{%
+  \par\noindent
+  \begin{minipage}[c]{.42\linewidth}%
+    \centering
+    \includegraphics[width=\linewidth,height=.52\paperheight,keepaspectratio]{#1}%
+  \end{minipage}\hfill
+  \begin{minipage}[c]{.54\linewidth}%
+    \raggedright #2%
+  \end{minipage}\par}
+
+% \VSPwidget[HTML options]{file}{height}[PDF artwork]
+% Keep the same annotation rectangle when the artwork changes across overlays.
+\NewDocumentCommand{\VSPwidget}{O{} m m +O{\textit{Interactive demo in the web edition}}}{%
+  \par\noindent
+  \VSPhtml[#1]{#2}{%
+    \parbox[b][#3][c]{\linewidth}{\centering #4\par}}%
+  \par}
+\endinput

@@ -2,6 +2,17 @@
 
 All notable changes to VSP-Beamer are documented in this file.
 
+## v0.7.0 - 2026-12-23
+
+- Add unified CLI workflows to `vsp-beamer` (`scripts/vsp-beamer` and user installations):
+  - `vsp-beamer build INPUT.tex|INPUT.pdf [--all] [--json] [--strict] [--output DIR] [--light SECOND.tex|SECOND.pdf] [--base-dir DIR]`: compile each TeX source once into `build/<stem>/` (`<stem>.pdf`, optional `<stem>-light.pdf`, and with `--all` also `web/index.html` and `<stem>_web.zip` with entry `web/index.html`), validating page/step parity for paired light decks. `--json` emits `{ok, diagnostics, outputs}`; `--strict` blocks overflow, missing characters, and other `severity=error` diagnostics before publishing.
+  - `vsp-beamer audit [--json] PDF...`: run rendered PDF geometry and blank-page checks with optional structured JSON diagnostics.
+  - `vsp-beamer preview INPUT [--light SECOND] [--base-dir DIR] [--port N] [--watch]`: serve a local loopback preview with optional live rebuilding and reload.
+- Extend `vsp-beamer html` (`--light SECOND.pdf`) and the offline SVG web player with paired dark/light switching (`L`), selectable text overlay, `Ctrl+F` / `/` in-slide search, and internal/external PDF links. TeX remains the sole slide source (JSON is optional diagnostic output only); the transparent web overlay is not a full semantic DOM.
+- Add optional layout helper package `themes/vsp-layouts.sty` (`\VSPtwoCols`, `\VSPthreeCols`, `\VSPgrid`, `\VSPimageText`, `\VSPwidget`; example in `tests/layouts.tex`) without changing existing theme defaults or layout baselines.
+- Add widget lifecycle helper `scripts/vsp-widget.js` (example in `tests/widget.html`) for `\VSPhtml` / `\VSPwidget` frames using `vsp-slide-enter`, `vsp-slide-leave`, `vsp-slide-theme`, and `vsp-slide-step` messages, and ship it with user installations and TDS archives.
+- Add `make cli-check` (included in `make check`) and development-only `make browser-check` (requires Python Playwright + Chromium on developer machines; zero new pip dependencies for users).
+
 ## v0.6.1 - 2026-12-16
 
 - Add `--zip` / `ZIP=` support to `vsp-beamer html` and `make html` to package offline presentations (`web/index.html` alongside static PDF fallbacks).

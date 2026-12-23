@@ -23,8 +23,14 @@ Commands:
   rollback                    Switch back to the previous installed release
   uninstall                   Remove the user-level runtime and command link
   package [--output FILE]     Build a TDS archive from a source checkout
+  build INPUT.tex|INPUT.pdf [--all] [--light SECOND] [--output DIR]
+       [--strict] [--json] [--base-dir DIR]
+                              Build native PDFs, optionally the player and ZIP
+  audit [--json] PDF...       Inspect rendered page geometry and blank pages
+  preview INPUT [--watch] [--light SECOND] [--base-dir DIR] [--port N]
+                              Serve a local deck with optional live rebuilding
   html INPUT.tex|INPUT.pdf [--output DIR] [--zip PATH] [--base-dir DIR]
-       [--transition fade|slide|none] [--title TEXT]
+       [--transition fade|slide|none] [--title TEXT] [--light SECOND.pdf]
                               Export an offline SVG deck and optional web/ ZIP
 EOF
 }
@@ -88,7 +94,7 @@ copy_runtime() {
 
 copy_web() {
   mkdir -p "$2/share/web"
-  cp "$1/scripts/"{export-html.py,web-player.html} "$2/share/web/"
+  cp "$1/scripts/"{export-html.py,web-player.html,deck.py,diagnostics.py,preview.py,vsp-widget.js} "$2/share/web/"
 }
 
 stage_release() {
@@ -317,13 +323,19 @@ command="${1:-}"
 [[ -n "$command" ]] || { usage; exit 2; }
 shift
 case "$command" in
-  html)
+  html|build|audit|preview)
+    case "$command" in
+      html) entry=export-html.py ;;
+      build) entry=deck.py ;;
+      audit) entry=diagnostics.py ;;
+      preview) entry=preview.py ;;
+    esac
     for web in "$SCRIPT_DIR" "$DEFAULT_SOURCE/share/web" "$DEFAULT_SOURCE/../share/web"; do
-      if [[ -f "$web/export-html.py" ]]; then
-        exec python3 "$web/export-html.py" "$@"
+      if [[ -f "$web/$entry" ]]; then
+        exec python3 -B "$web/$entry" "$@"
       fi
     done
-    die "HTML exporter missing; reinstall VSP-Beamer"
+    die "$entry missing; reinstall VSP-Beamer"
     ;;
   install)
     source="$DEFAULT_SOURCE"

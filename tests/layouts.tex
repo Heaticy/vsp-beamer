@@ -1,0 +1,52 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[UTF8,fontset=none]{ctex}
+\usetheme{tutorial-tech-dark}
+\usepackage{vsp-layouts}
+
+\title{指令流水线}
+\VSPsetupfootline{VSP-Beamer}{计算机组成}{VSP-Beamer Team}
+
+\begin{document}
+\begin{frame}[label=intro]{Pipeline}
+  \VSPimageText{\VSPasset{ShanghaiTech_Logo.pdf}}{%
+    \textbf{流水线能让一条指令更快吗？}\par\medskip
+    假设每条指令都要经过三个阶段，每个阶段用一个时钟周期。两条独立指令一共需要多久？\par\medskip
+    \hyperlink{schedule}{\alert{查看逐周期时间表}}\par
+    \href{https://www.shanghaitech.edu.cn/}{\alert{上海科技大学官网}}}
+\end{frame}
+
+\begin{frame}{三个阶段，两种安排}
+  \VSPthreeCols
+    {\alert{Fetch}\par 读取指令。}
+    {\alert{Execute}\par 计算结果。}
+    {\alert{Writeback}\par 写回寄存器。}
+  \bigskip
+  \VSPtwoCols{%
+    \begin{block}{顺序执行}
+      等第一条写回后再取第二条，共需 $3+3=6$ 个周期。
+    \end{block}}{%
+    \begin{block}{重叠执行}
+      第一条开始计算时就取第二条，共需 $3+1=4$ 个周期。
+    \end{block}}
+\end{frame}
+
+\begin{frame}[label=schedule]{逐周期时间表}
+  \VSPgrid
+    {\alert{第 1 周期}\par 取指 A。}
+    {\alert{第 2 周期}\par 执行 A，同时取指 B。}
+    {\alert{第 3 周期}\par 写回 A，同时执行 B。}
+    {\alert{第 4 周期}\par 写回 B。}
+  \bigskip
+  每条指令仍需三个周期，但两次写回只相隔一个周期。\par
+  \hyperlink{intro}{\alert{返回问题}}
+\end{frame}
+
+\begin{frame}{分步演示}
+  \only<1>{%
+    \VSPwidget[bg=white]{tests/widget.html}{.48\paperheight}[%
+      \textbf{第一步：取指 A}\par
+      第二个周期才开始执行 A。]}%
+  \only<2>{%
+    \VSPwidget[bg=white]{tests/widget.html}{.48\paperheight}}%
+\end{frame}
+\end{document}

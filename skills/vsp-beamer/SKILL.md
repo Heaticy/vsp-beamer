@@ -49,17 +49,18 @@ If the user asks for full execution, continue through export unless blocked. If 
 
 ## Repository invariants
 
-- Support Linux only; use Ubuntu/Debian as the validated release baseline.
-- Use GNU Make, latexmk, and XeLaTeX.
+- Support Linux only; use Ubuntu/Debian as the validated release baseline. Scope is slide decks only — do not promise automated migration of non-slide documents (papers, books, long reports).
+- Use GNU Make, latexmk, and XeLaTeX. `.tex` is the sole presentation source; CLI `--json` output is optional machine-readable diagnostics only, never a layout or declarative slide language.
 - Keep Latin Modern for Western text and system Noto CJK SC for Chinese text.
 - Prefer ShanghaiTech-branded themes: `tutorial-red-shtu` for teaching, `report-red-shtu` for reports. Use unbranded themes only when the user explicitly requests no ShanghaiTech branding.
-- Keep reusable layout and typography in the shared theme or the layer that owns the design; keep `.tex` semantic and concise.
+- Keep reusable layout and typography in the shared theme or the layer that owns the design; keep `.tex` semantic and concise. Optional slide layout helpers live in `themes/vsp-layouts.sty` (`\usepackage{vsp-layouts}`: `\VSPtwoCols`, `\VSPthreeCols`, `\VSPgrid`, `\VSPimageText`, `\VSPwidget`).
 - Use local repository-relative assets; do not add remote image/font dependencies.
-- Keep layout in Beamer, not HTML/CSS. No Node.js, npm, TypeScript or Marp directives. For web playback, route to `export`: use `\VSPvideo`, `\VSPhtml` with printable fallbacks and optional `\VSPtransition`, then `make html INPUT=slides.tex` or `vsp-beamer html slides.pdf`.
-- For research video presentations, default to keyboard/clicker-driven Beamer slides: use `\VSPvideo` for cover, step-by-step, side-by-side, or pre-composited comparison layouts with static printable fallbacks; add interactive controls only when explicitly requested.
+- Keep layout in Beamer, not HTML/CSS. No Node.js, npm, TypeScript, or Marp directives; end-user runtime uses Python 3 stdlib only (no new pip dependencies). For unified builds, diagnostics, preview, or web playback, use `vsp-beamer` (`./scripts/vsp-beamer` in a checkout): `build` (with `--all`, `--light`, `--strict`, `--json`), `audit [--json]`, `preview [--watch]`, and `html [--light SECOND.pdf]`.
+- Remember that the web player's transparent text/link overlay supports text selection, `Ctrl+F` / `/` search, and links, but is not equivalent to a full semantic HTML DOM.
+- For research video presentations, default to keyboard/clicker-driven Beamer slides: use `\VSPvideo` for cover, step-by-step, side-by-side, or pre-composited comparison layouts with static printable fallbacks; add interactive controls (`\VSPhtml` / `\VSPwidget` with `scripts/vsp-widget.js` listening to `vsp-slide-enter/leave/theme/step`) only when explicitly requested.
 - Preserve unrelated user changes and isolate theme-specific behavior with existing option conditionals.
 - Put generated PDFs under `build/`; do not recreate `dist/`.
-- After shared theme, font, Makefile, asset, or audit changes, run `make check`.
+- After shared theme, font, Makefile, asset, or audit changes, run `make check` (includes `release-check`, `build`, `layout-check`, `web-check`, `cli-check`, log scan, and PDF audit). `make browser-check` is an optional developer-machine check requiring Python Playwright + Chromium.
 
 ## Shared references
 

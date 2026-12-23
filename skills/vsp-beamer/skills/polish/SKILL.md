@@ -20,8 +20,8 @@ Apply evidence-driven repairs to source, then rerender and re-audit.
 3. Fix Major issues first: compile errors, missing assets/glyphs, overflow, overlap, distortion, unreadable content, or hidden required branding.
 4. Fix Minor issues next: density, spacing, line breaks, image area, hierarchy, and consistency.
 5. Put reusable fixes in the shared theme and document-specific fixes in the target source; do not spread local patches across templates.
-6. Rerender through `../render/SKILL.md`.
-7. Re-audit affected pages and run full `make check` after shared changes.
+6. Rerender through `../render/SKILL.md` (use `vsp-beamer build --strict --json` and `vsp-beamer audit --json PDF...` for machine-readable diagnostics, or `vsp-beamer preview --watch` during interactive iteration).
+7. Re-audit affected pages with raster evidence and run full `make check` after shared changes.
 8. Stop only when Major findings are resolved or a concrete blocker is documented.
 
 ## Output

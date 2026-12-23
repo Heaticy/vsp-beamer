@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Widget lifecycle</title>
+<style>
+  body { margin: 0; background: #101729; color: #f4f7ff; font: 6vmin system-ui, sans-serif }
+  [data-theme="light"] body { background: #edf3ff; color: #152241 }
+  vsp-demo:not([hidden]) { display: grid; min-height: 100vh; place-content: center; gap: 4vmin; text-align: center }
+  #step { font-size: 20vmin; font-weight: 700; font-variant-numeric: tabular-nums }
+  progress { width: 70vw; height: 4vmin; accent-color: #e06c89 }
+</style>
+<div class="hypo-widget" data-widget="demo">
+  <vsp-demo hidden>
+    <output id="step"></output>
+    <progress aria-label="Overlay progress"></progress>
+    <div><span id="theme"></span> · <span id="status">inactive</span></div>
+  </vsp-demo>
+  <div class="hypo-widget-fallback">Loading widget…</div>
+</div>
+<script src="../scripts/vsp-widget.js"></script>
+<script>
+  customElements.define('vsp-demo', class extends HTMLElement {
+    connectedCallback() {
+      const progress = this.querySelector('progress');
+      const render = ({detail: {step, totalSteps}}) => {
+        this.querySelector('#step').textContent = `${step} / ${totalSteps}`;
+        progress.max = totalSteps;
+        progress.value = step;
+      };
+      this.addEventListener('hypo:theme', ({detail}) => {
+        this.querySelector('#theme').textContent = detail.theme;
+      });
+      this.addEventListener('hypo:step', render);
+      this.addEventListener('slideenter', event => {
+        this.querySelector('#status').textContent = 'active';
+        render(event);
+      });
+      this.addEventListener('slideleave', () => {
+        this.querySelector('#status').textContent = 'inactive';
+      });
+    }
+  });
+</script>
+</html>

@@ -27,16 +27,17 @@ Read `../../references/pdf-review.md` before auditing.
 ## Process
 
 1. Ensure a current PDF exists; otherwise execute `../render/SKILL.md`.
-2. Run the focused audit:
+2. Run the focused audit (either the shell wrapper or the unified CLI, optionally with `--json` for `{ok, diagnostics}`):
 
 ```bash
 ./scripts/audit-pdf.sh build/path/to/deck.pdf
+./scripts/vsp-beamer audit [--json] build/path/to/deck.pdf
 ```
 
-3. Scan the matching `.beamer-cache` log for strict diagnostics.
+3. Scan the matching `.beamer-cache` log for strict diagnostics, or run `./scripts/vsp-beamer build INPUT.tex --strict --json` to capture compiler diagnostics (`{ok, diagnostics, outputs}`) and block overflow, missing characters, and other `severity=error` findings.
 4. Rasterize every page with `pdftoppm` and build a contact sheet with `montage`.
 5. Inspect every page; open ambiguous title, section, dense text/code, figure, and end pages at higher resolution.
-6. For shared changes run `make check` and report repository-wide results.
+6. For shared changes run `make check` (includes `release-check`, `build`, `layout-check`, `web-check`, `cli-check`, log scan, and PDF audit) and report repository-wide results. On developer machines with Python Playwright + Chromium, `make browser-check` additionally verifies the web player end to end (end-user runtime has no new pip dependencies).
 7. If an automated finding looks false, inspect the page and structured PDF boxes before narrowing the rule.
 
 ## Report

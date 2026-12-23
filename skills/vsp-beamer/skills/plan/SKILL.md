@@ -5,7 +5,7 @@ description: Plan a VSP-Beamer presentation before implementation. Use when the 
 
 # VSP-Beamer Plan
 
-Plan only. Do not edit or render unless the user asks to continue.
+Plan only. Do not edit or render unless the user asks to continue. Scope is slide decks with `.tex` as the sole presentation source (JSON is optional CLI diagnostic output only); do not promise automated migration of non-slide documents (papers, books, or long reports).
 
 ## Inputs
 
@@ -24,8 +24,8 @@ Infer available values from context before asking questions.
 4. Estimate page count from speaking duration and content density.
 5. Plan figures from actual aspect ratio and information density; identify path or readability risks.
 6. Decide where formulas remain TeX and where code needs `fragile` frames.
-7. Define editable TeX and PDF output paths under the repository conventions.
-8. Include render and audit verification in the plan.
+7. Define editable TeX and output paths (`build/<relative>.pdf` via `make render`, or `build/<stem>/` via `vsp-beamer build [--all] [--light SECOND]`).
+8. Include render, audit (and optional web/light-paired export) verification in the plan.
 
 ## Output
 

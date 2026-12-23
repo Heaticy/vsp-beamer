@@ -1,64 +1,126 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VSP-Beamer</title>
 <style>
 * { box-sizing: border-box }
-body { margin: 0; background: #0E1220; color: white; font: 14px system-ui; overflow: hidden }
+body { margin: 0; background: #0E1220; color: white; font: 14px system-ui; overflow: hidden; -webkit-user-select: none; user-select: none }
+html[data-theme="light"] body { background: #edf0f6 }
 main { position: fixed; inset: 0; display: grid; place-items: center; touch-action: pinch-zoom }
 #stage { position: relative; width: min(100vw, calc(100dvh * var(--ratio, 1.77778))); aspect-ratio: var(--ratio, 16/9); overflow: hidden }
 #stage > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0 }
-#stage :is(video,iframe,button) { z-index: 1 }
+#stage { isolation: isolate }
+#stage > img { pointer-events: none }
+#textLayer, #links { z-index: 1 }
+#textLayer { container-type: size; -webkit-text-size-adjust: none; text-size-adjust: none; -webkit-user-select: text; user-select: text }
+#textLayer span { position: absolute; white-space: pre; font: 1px/1 sans-serif; color: transparent; transform-origin: top left; cursor: text }
+#textLayer mark { background: #ffb60080; outline: 1px solid #e68900; color: transparent }
+#textLayer ::selection { background: #459aff70; color: transparent }
+#links { pointer-events: none }
+#links a { position: absolute; pointer-events: auto }
+#links a:is(:hover,:focus-visible) { outline: 2px solid #459aff; background: #459aff26 }
+#stage :is(video,iframe,button) { z-index: 2 }
 iframe { background: white }
 video { object-fit: fill; visibility: hidden }
 video.ready { visibility: visible }
 video:not([controls]) { pointer-events: none }
 #stage button { display: grid; place-items: center; padding: 0 }
 #stage button span, #retry { background: #0e1220e6; padding: .6em 1em; border-radius: 20px }
-#retry { position: fixed; bottom: 2vh; left: 2vw }
-#hud { position: fixed; bottom: 2vh; right: 2vw; padding: .6em 1em; border-radius: 20px; background: #0e1220d9; pointer-events: none; opacity: 0; transition: opacity .3s }
+#retry { position: fixed; bottom: 2vh; left: 2vw; max-width: 96vw; overflow-wrap: anywhere }
+#hud { position: fixed; bottom: max(8px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: .5em 1em; border-radius: 20px; background: #0e1220ed; pointer-events: none; opacity: 0; transition: opacity .3s }
 #hud.show { opacity: 1 }
-#grid:not([hidden]) { position: fixed; inset: 0; overflow: auto; display: grid; align-content: start; grid-template-columns: repeat(auto-fill,minmax(min(260px,100%),1fr)); gap: 20px; padding: 4vw; background: #0e1220f5 }
+#grid:not([hidden]) { position: fixed; inset: 0; overflow: auto; display: grid; align-content: start; grid-template-columns: repeat(auto-fill,minmax(min(260px,100%),1fr)); gap: 20px; padding: max(64px,4vw) 4vw; background: #0e1220f5 }
+html[data-theme="light"] #grid { background: #edf0f6f5; color: #0e1220 }
+#tools, #search:not([hidden]) { position: fixed; top: max(8px,env(safe-area-inset-top)); display: flex; align-items: center; padding: 3px; gap: 2px; background: #0e1220eb; border-radius: 24px }
+#tools { top: auto; bottom: max(8px,env(safe-area-inset-bottom)); left: calc(50% + 42px); opacity: 0; pointer-events: none; transition: opacity .3s }
+#hud.show ~ #tools, #grid:not([hidden]) ~ #tools, #tools:is(:hover,:focus-within) { opacity: 1; pointer-events: auto }
+#search { left: 2vw; max-width: 96vw }
+#query { min-width: 0; width: 16em; font: 16px system-ui; border: 0; border-radius: 20px; padding: 6px 10px; -webkit-user-select: text; user-select: text }
+#count { white-space: nowrap; margin-inline: 4px; font-variant-numeric: tabular-nums }
+#tools button, #search button { flex: none; min-width: 36px; min-height: 36px; border-radius: 20px; font-weight: bold }
+#theme, #search button { font-size: 19px }
+#search button:disabled { opacity: .4; cursor: default }
+@media (hover: none) {
+  #tools { opacity: .85; pointer-events: auto }
+  #tools button, #search button { min-height: 44px; min-width: 44px }
+}
+@media (max-width: 700px) {
+  #hud { display: none }
+  #tools { left: 50%; transform: translateX(-50%) }
+  #search:not([hidden]) ~ #tools { display: none }
+}
 button { background: none; border: 0; color: inherit; cursor: pointer; padding: 5px }
 button:is(:focus-visible,:hover,[aria-current]) { outline: 2px solid #E07A8C }
 button img { display: block; width: 100%; margin-bottom: .5em }
 </style>
-<main><div id="stage"></div></main>
+<main><div id="stage"><div id="textLayer"></div><div id="links"></div></div></main>
 <div id="hud" role="status"></div>
-<button id="retry" hidden></button>
+<div id="search" role="search" hidden>
+  <input id="query" type="search" aria-label="Find in slides" placeholder="Find in slides" enterkeyhint="search" autocomplete="off">
+  <output id="count" for="query"></output>
+  <button id="prev" aria-label="Previous match" title="Previous match (Shift+Enter)">↑</button>
+  <button id="next" aria-label="Next match" title="Next match (Enter)">↓</button>
+  <button id="close" aria-label="Close search" title="Close search (Esc)">×</button>
+</div>
 <nav id="grid" aria-label="Pages" hidden></nav>
+<div id="tools">
+  <button id="theme" aria-label="Light theme" aria-pressed="false" title="Switch theme (L)" hidden>◐</button>
+  <button id="find" title="Find in slides (/)">Find</button>
+  <button id="overview" title="Overview (G)">Grid</button>
+</div>
+<button id="retry" hidden></button>
 <script type="application/json" id="deck">__VSP_DECK__</script>
 <script>
 'use strict';
-const {title, pages} = JSON.parse(document.getElementById('deck').textContent);
+const {title, pages:darkPages, lightPages} = JSON.parse(document.getElementById('deck').textContent);
+let pages = darkPages, requestedPages = pages;
 document.title = title;
 const stage = document.getElementById('stage');
 const hud = document.getElementById('hud');
 const grid = document.getElementById('grid');
 const retry = document.getElementById('retry');
 const main = document.querySelector('main');
+const themeButton = document.getElementById('theme');
+const textLayer = document.getElementById('textLayer');
+const links = document.getElementById('links');
+const search = document.getElementById('search');
+const query = document.getElementById('query');
+const count = document.getElementById('count');
+const prev = document.getElementById('prev');
+const next = document.getElementById('next');
+const mark = document.createElement('mark');
+let matches = [], matchIndex = -1;
 const active = new Map();
 let shown = -1, layer, timer, pending, preload;
 let requested = -1;
 
 function hint() {
   if (shown < 0 || !retry.hidden) return;
-  hud.textContent = `${shown + 1} / ${pages.length}    ·    ← →    ·    F Fullscreen    ·    G Overview`;
+  hud.textContent = `${shown + 1} / ${pages.length}`;
   hud.classList.add('show');
   clearTimeout(timer);
   timer = setTimeout(() => hud.classList.remove('show'), 2300);
 }
-function notify(node) {
-  if (node.tagName !== 'IFRAME' || !node.contentWindow) return;
-  const {frame, step, totalSteps} = pages[shown];
-  node.contentWindow.postMessage({type:'vsp-slide-step', frame, step, totalSteps}, '*');
+function themeName(deck) {
+  return deck === darkPages ? 'dark' : 'light';
 }
-function mount({kind, src, options, box}) {
-  const node = document.createElement(kind === 'video' ? 'video' : 'iframe');
+function notify(node, event, page = pages[shown], deck = pages) {
+  if (node.tagName !== 'IFRAME' || !node.contentWindow) return;
+  const {frame, step, totalSteps} = page;
+  node.contentWindow.postMessage({type:`vsp-slide-${event}`, theme:themeName(deck), frame, step, totalSteps}, '*');
+}
+function positionMedia(node, box) {
   const [x,y,w,h] = box.map(n => `${100*n}%`);
   Object.assign(node.style, {left:`calc(${x} - 1px)`, top:`calc(${y} - 1px)`,
     width:`calc(${w} + 2px)`, height:`calc(${h} + 2px)`});
+  if (node.tagName === 'VIDEO' && node.nextElementSibling?.tagName === 'BUTTON') {
+    node.nextElementSibling.style.cssText = node.style.cssText;
+  }
+}
+function mount({kind, src, options, box}) {
+  const node = document.createElement(kind === 'video' ? 'video' : 'iframe');
+  positionMedia(node, box);
   if (kind === 'video') {
     node.playsInline = true;
     node.loop = options.loop !== '0';
@@ -90,41 +152,102 @@ function mount({kind, src, options, box}) {
   } else {
     node.title = src;
     if (options.bg === 'transparent') node.style.background = 'transparent';
-    node.onload = () => notify(node);
+    node.onload = () => {
+      notify(node, 'enter');
+      notify(node, 'step');
+    };
     node.src = src;
     stage.append(node);
   }
   return node;
 }
-function updateMedia(page, sameFrame) {
-  const wanted = new Map(page.media.map(item => [JSON.stringify(item), item]));
+function updateMedia(page, sameFrame, oldPages, oldIndex) {
+  // A theme can move a media box. Match repeated instances by source and order, not coordinates.
+  const wanted = new Map(), occurrences = new Map();
+  for (const item of page.media) {
+    const id = JSON.stringify([item.kind, item.src, item.options]);
+    const n = occurrences.get(id) || 0;
+    occurrences.set(id, n+1);
+    wanted.set(n+id, item);
+  }
   for (const [key,node] of active) {
     if (sameFrame && wanted.has(key)) continue;
     if (node.tagName === 'VIDEO') {
       node.pause();
       if (node.nextElementSibling?.tagName === 'BUTTON') node.nextElementSibling.remove();
+      node.remove();
+    } else {
+      node.onload = null;
+      notify(node, 'leave', oldPages[oldIndex], oldPages);
+      // postMessage is asynchronous: keep the old browsing context alive through dispatch.
+      node.hidden = true;
+      requestAnimationFrame(() => requestAnimationFrame(() => node.remove()));
     }
-    node.remove();
     active.delete(key);
   }
   for (const [key,item] of wanted) {
-    if (active.has(key)) notify(active.get(key));
-    else active.set(key, mount(item));
+    const node = active.get(key);
+    if (!node) active.set(key, mount(item));
+    else {
+      positionMedia(node, item.box);
+      if (oldPages !== pages) notify(node, 'theme');
+      if (oldIndex !== shown) notify(node, 'step');
+    }
   }
 }
-function display(index, image) {
-  const page = pages[index], previous = layer;
+function renderLayers({text = [], links:anchors = []}) {
+  textLayer.replaceChildren();
+  links.replaceChildren();
+  for (const {box:[x,y,,h], text:value} of text) {
+    const span = document.createElement('span');
+    span.textContent = value;
+    Object.assign(span.style, {left:`${100*x}%`, top:`${100*y}%`, fontSize:`${100*h}cqh`});
+    textLayer.append(span);
+  }
+  // Fit the browser font to each PDF line. Measure in one pass; cqh scales with the slide.
+  const width = textLayer.getBoundingClientRect().width;
+  const scales = text.map(({box}, i) => width * box[2] / textLayer.children[i].getBoundingClientRect().width);
+  scales.forEach((scale, i) => {
+    if (Number.isFinite(scale)) textLayer.children[i].style.transform = `scaleX(${scale})`;
+  });
+  for (const {box:[x,y,w,h],href} of anchors) {
+    const a = document.createElement('a');
+    a.href = href;
+    a.title = href;
+    a.setAttribute('aria-label', href.startsWith('#') ? `Page ${href.slice(1)}` : href);
+    if (!href.startsWith('#')) {
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+    Object.assign(a.style, {left:`${100*x}%`, top:`${100*y}%`, width:`${100*w}%`, height:`${100*h}%`});
+    links.append(a);
+  }
+}
+function display(index, image, deck) {
+  const oldPages = pages, oldIndex = shown;
+  const page = deck[index], previous = layer;
   const same = shown >= 0 && pages[shown].frame === page.frame;
   const kind = same ? 'step' : page.transition;
   const direction = index > shown ? 1 : -1;
+  pages = deck;
+  if (oldPages !== pages) {
+    document.documentElement.dataset.theme = themeName(pages);
+    themeButton.setAttribute('aria-pressed', String(pages === lightPages));
+    if (grid.childElementCount) pages.forEach(({svg}, i) => grid.children[i].firstChild.src = svg);
+  }
   shown = index;
   stage.style.setProperty('--ratio', page.aspect);
   stage.getAnimations().forEach(a => a.cancel());
   if (previous) previous.getAnimations().forEach(a => a.finish());
   layer = image;
   stage.append(image);
-  updateMedia(page, same);
-  hint();
+  renderLayers(page);
+  updateMedia(page, same, oldPages, oldIndex);
+  if (!search.hidden) {
+    if (oldPages !== pages) scan();
+    highlight();
+  }
+  if (oldIndex >= 0) hint();
   preload = null;
   if (index + 1 < pages.length) {
     preload = new Image();
@@ -144,40 +267,54 @@ function display(index, image) {
   }
 }
 function go(index) {
-  grid.hidden = true;
-  index = Math.max(0, Math.min(index, pages.length-1));
-  if (index === requested && retry.hidden) return;
+  closeOverview();
+  load(index, requestedPages);
+}
+function load(index, deck) {
+  index = Math.max(0, Math.min(index, deck.length-1));
+  if (index === requested && deck === requestedPages && retry.hidden) return;
   retry.hidden = true;
   pending = null;
   requested = index;
-  if (index === shown) return;
-  const cached = index === shown + 1 && preload;
+  requestedPages = deck;
+  if (index === shown && deck === pages) return;
+  const cached = deck === pages && index === shown + 1 && preload;
   const image = pending = cached && (!cached.complete || cached.naturalWidth) ? cached : new Image();
   image.alt = `${title} · ${index+1}`;
   image.onload = () => {
     if (pending !== image) return;
     pending = null;
     history.replaceState(null, '', `#${index+1}`);
-    display(index, image);
+    display(index, image, deck);
   };
   image.onerror = () => {
     if (pending !== image) return;
     pending = null;
     requested = shown;
+    requestedPages = pages;
     if (shown >= 0) history.replaceState(null, '', `#${shown+1}`);
     hud.classList.remove('show');
-    retry.textContent = `Cannot load ${pages[index].svg} · Retry`;
-    retry.onclick = () => go(index);
+    retry.textContent = `Cannot load ${deck[index].svg} · Retry`;
+    retry.onclick = () => load(index, deck);
     retry.hidden = false;
   };
-  if (image !== cached) image.src = pages[index].svg;
+  if (image !== cached) image.src = deck[index].svg;
   else if (image.complete) image.onload();
 }
+function toggleTheme() {
+  if (lightPages) load(requested, requestedPages === darkPages ? lightPages : darkPages);
+}
+function closeOverview() {
+  grid.hidden = true;
+  main.inert = false;
+}
 function overview() {
-  if (!grid.hidden) { grid.hidden = true; return; }
-  if (!grid.childElementCount) pages.forEach(({svg}, i) => {
+  if (!grid.hidden) return closeOverview();
+  closeSearch();
+  if (!grid.childElementCount) pages.forEach(({svg,aspect}, i) => {
     const button = document.createElement('button'), thumb = new Image();
     thumb.loading = 'lazy'; thumb.src = svg; thumb.alt = '';
+    thumb.style.aspectRatio = aspect;
     button.append(thumb, String(i+1));
     button.onclick = () => go(i);
     grid.append(button);
@@ -186,21 +323,95 @@ function overview() {
   const current = grid.children[Math.max(0, requested)];
   current.setAttribute('aria-current','page');
   grid.hidden = false;
+  main.inert = true;
   current.focus();
   current.scrollIntoView({block:'center'});
 }
+function scan() {
+  const previous = matches[matchIndex];
+  matches = [];
+  matchIndex = -1;
+  const term = query.value.trim();
+  if (!term) return;
+  const pattern = new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+  pages.forEach(({text = []}, page) => text.forEach(({text:value}, line) => {
+    for (const hit of value.matchAll(pattern)) {
+      matches.push({page, line, start:hit.index, end:hit.index + hit[0].length});
+    }
+  }));
+  if (previous) matchIndex = matches.findIndex(hit => hit.page === previous.page &&
+    hit.line === previous.line && hit.start === previous.start);
+}
+function highlight() {
+  const old = mark.parentElement;
+  if (old) old.textContent = old.textContent;
+  count.value = `${matchIndex+1} / ${matches.length}`;
+  prev.disabled = next.disabled = !matches.length;
+  const hit = matches[matchIndex];
+  if (hit?.page !== shown) return;
+  const line = textLayer.children[hit.line];
+  const range = document.createRange();
+  range.setStart(line.firstChild, hit.start);
+  range.setEnd(line.firstChild, hit.end);
+  range.surroundContents(mark);
+}
+function findMatch(direction) {
+  if (matches.length) {
+    if (matches[matchIndex]?.page === requested) {
+      matchIndex = (matchIndex + direction + matches.length) % matches.length;
+    } else {
+      const first = matches.findIndex(hit => hit.page >= requested);
+      matchIndex = first < 0 ? 0 : first;
+      if (direction < 0) matchIndex = (matchIndex + matches.length - 1) % matches.length;
+    }
+    go(matches[matchIndex].page);
+  }
+  highlight();
+}
+function openSearch() {
+  closeOverview();
+  search.hidden = false;
+  highlight();
+  query.focus();
+  query.select();
+}
+function closeSearch() {
+  if (search.hidden) return;
+  search.hidden = true;
+  query.value = '';
+  matches = [];
+  matchIndex = -1;
+  highlight();
+}
+themeButton.hidden = !lightPages;
+themeButton.onclick = toggleTheme;
+document.getElementById('overview').onclick = overview;
+document.getElementById('find').onclick = openSearch;
+document.getElementById('close').onclick = closeSearch;
+query.oninput = () => { matchIndex = -1; scan(); findMatch(1); };
+prev.onclick = () => findMatch(-1);
+next.onclick = () => findMatch(1);
 function readHash() { go((parseInt(location.hash.slice(1),10) || 1)-1); }
 window.addEventListener('hashchange',readHash);
 window.addEventListener('keydown', event => {
-  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  if (event.altKey || event.isComposing) return;
   const key = event.key.toLowerCase();
-  if (key === 'g') overview();
+  if (event.ctrlKey || event.metaKey) {
+    if (key !== 'f' || event.shiftKey) return;
+    openSearch();
+  } else if (key === 'escape' && !search.hidden) closeSearch();
+  else if (event.target === query) {
+    if (key !== 'enter') return;
+    findMatch(event.shiftKey ? -1 : 1);
+  } else if (key === '/') openSearch();
+  else if (key === 'l' && lightPages) toggleTheme();
+  else if (key === 'g') overview();
   else if (key === 'escape') {
-    if (!grid.hidden) grid.hidden = true;
+    if (!grid.hidden) closeOverview();
     else if (document.fullscreenElement) document.exitFullscreen();
   } else if (!grid.hidden) return;
   else if (event.target.tagName === 'VIDEO' && !['pagedown','pageup'].includes(key)) return;
-  else if (event.target.tagName === 'BUTTON' && [' ','enter'].includes(key)) return;
+  else if (event.target.closest?.('button,a') && [' ','enter'].includes(key)) return;
   else if (key === 'f') {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
@@ -214,12 +425,17 @@ window.addEventListener('keydown', event => {
 main.addEventListener('pointermove', hint);
 let start;
 main.addEventListener('pointerdown', event => {
-  start = event.isPrimary && event.button === 0 && !event.target.closest('video,button,iframe') ? event : null;
+  start = event.isPrimary && event.button === 0 && !event.target.closest('video,button,iframe,a') &&
+    window.getSelection().isCollapsed ? event : null;
 });
+main.addEventListener('pointercancel', () => { start = null; });
 main.addEventListener('pointerup', event => {
   if (!start || start.pointerId !== event.pointerId) return;
-  const dx = event.clientX-start.clientX, dy = event.clientY-start.clientY;
+  const down = start;
+  const dx = event.clientX-down.clientX, dy = event.clientY-down.clientY;
   start = null;
+  if (!window.getSelection().isCollapsed || event.target.closest('video,button,iframe,a')) return;
+  if (event.pointerType === 'touch' && event.timeStamp - down.timeStamp > 450) return;
   if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) go(requested-Math.sign(dx));
   else if (Math.hypot(dx,dy) < 10) go(requested + (event.clientX < innerWidth/3 ? -1 : 1));
 });

@@ -31,7 +31,7 @@ Unbranded themes are not recommended. Use them only when the user explicitly req
 3. Put reusable shared changes in `src/core/*.tex` (never edit `themes/beamerthemeVSP.sty` directly; `scripts/sync-sources.py` assembles it in fixed order) or in the layer that owns the design; keep named entries unchanged and documents semantic.
 4. Keep the fixed typography scale centralized in named Beamer fonts.
 5. Isolate SHTU behavior with `\ifvsp@shtu`; preserve its right-top name, left-bottom skyline, and right-bottom motto.
-6. Preserve non-target theme behavior, single-file `beamerthemeVSP.sty` distribution, and layout baselines.
+6. Preserve non-target theme behavior, single-file `beamerthemeVSP.sty` distribution, and layout baselines. Keep optional slide layout helpers in `themes/vsp-layouts.sty` (`\VSPtwoCols`, `\VSPthreeCols`, `\VSPgrid`, `\VSPimageText`, `\VSPwidget`; see `tests/layouts.tex`) rather than altering existing theme defaults.
 7. After editing `src/core/*.tex` or `templates/*.tex`, run `make sync-sources` explicitly (`make check` and packaging fail on mismatch without overwriting). Render a representative deck, rasterize all pages, then run `make check` for shared changes.
 
 ## Output

@@ -7,7 +7,7 @@ import hashlib
 import html.parser
 import itertools
 import json
-import os
+import math
 from pathlib import Path
 import re
 import shutil
@@ -17,6 +17,8 @@ from urllib.parse import parse_qsl, quote, unquote, urlsplit
 import zipfile
 import zlib
 
+from deck import compile_tex
+
 HERE = Path(__file__).resolve().parent
 TRANSITIONS = ('fade', 'slide', 'none')
 MARKER = '.vsp-beamer-export'
@@ -25,29 +27,30 @@ MARKER = '.vsp-beamer-export'
 # transform (including inherited page boxes), not a regex over PDF syntax.
 INSPECT = '''
 var doc = new PDFDocument(scriptArgs[0]);
-for (var i = 0; i < doc.countPages(); i++) {
-    var page = doc.loadPage(i), links = [];
+var count = doc.countPages();
+function inspect(page) {
+    var links = [], text = [], box, chars;
     page.getLinks().forEach(function(link) {
         var uri = link.getURI();
-        if (uri.indexOf('vspmedia:') === 0)
-            links.push([uri, link.getBounds()]);
+        if (uri.charAt(0) === '#') {
+            var target = doc.resolveLink(uri);
+            if (!(target >= 0 && target < count)) return;
+            uri = '#' + (target + 1);
+        }
+        links.push([uri, link.getBounds()]);
     });
-    print(JSON.stringify({frame: page.getLabel(), bounds: page.getBounds(), links: links}));
+    page.toStructuredText().walk({
+        beginLine: function(bounds) { box = bounds; chars = []; },
+        onChar: function(ch) { chars.push(ch); },
+        endLine: function() { text.push([chars.join(''), box]); }
+    });
+    print(JSON.stringify({frame: page.getLabel(), bounds: page.getBounds(), links: links, text: text}));
+}
+for (var i = 0; i < count; i++) {
+    inspect(doc.loadPage(i));
+    gc();
 }
 '''
-
-
-def compile_tex(source, tmp):
-    # Checkout, user installation and unpacked TDS archive respectively.
-    if HERE.name == 'scripts':
-        paths = [HERE.parent / 'themes', HERE.parent / 'shared-assets']
-    else:
-        paths = [HERE.parents[1] / 'tex']
-    inputs = [f'{path}//' for path in paths] + [str(Path.cwd()), os.getenv('TEXINPUTS', ''), '']
-    subprocess.run(['latexmk', '-xelatex', '-interaction=nonstopmode', '-halt-on-error',
-                    '-file-line-error', f'-outdir={tmp}', source], cwd=source.parent,
-                   env=dict(os.environ, TEXINPUTS=os.pathsep.join(inputs)), check=True)
-    return tmp / source.with_suffix('.pdf').name
 
 
 class References(html.parser.HTMLParser):
@@ -85,10 +88,18 @@ def dependencies(path):
 
 
 class Media:
-    def __init__(self, roots, out):
-        self.roots = list(dict.fromkeys(p.resolve() for p in roots if p))
+    def __init__(self, out):
+        self.root_ids = {}
         self.out = out
         self.copied = {}
+
+    def set_roots(self, roots):
+        # Search each PDF's own directories but keep stable destination names
+        # across both variants, even for two different files named media/x.mp4.
+        self.roots = {}
+        for root in roots:
+            root = root.resolve()
+            self.roots[root] = self.root_ids.setdefault(root, len(self.root_ids))
 
     def copy(self, source, dest):
         if dest in self.copied:
@@ -106,7 +117,7 @@ class Media:
             self.copy(child, target)
 
     def add(self, name):
-        for i, root in enumerate(self.roots):
+        for root, i in self.roots.items():
             path = (root / name).resolve()
             if path.is_dir():
                 path = (path / 'index.html').resolve()
@@ -124,35 +135,93 @@ class Media:
         raise ValueError(f'media not found under input directory, --base-dir or cwd: {name}')
 
 
-def inspect_pdf(pdf, tmp, media, default):
-    script = tmp / 'inspect.js'
-    script.write_text(INSPECT)
-    result = subprocess.check_output(['mutool', 'run', script, pdf], encoding='utf-8')
-    pages = [json.loads(line) for line in result.splitlines()]
-    if not pages:
-        raise ValueError('PDF contains no slides')
-    for number, page in enumerate(pages, 1):
-        x, y, right, bottom = page.pop('bounds')
-        w, h = right - x, bottom - y
-        page.update(svg=f'pages/{number}.svg', aspect=w / h, media=[])
-        for uri, (x0, y0, x1, y1) in page.pop('links'):
-            _, kind, value = uri.split(':', 2)
-            if kind == 'transition':
-                if value not in TRANSITIONS:
-                    raise ValueError(f'invalid transition: {value}')
-                page['transition'] = value
-            elif kind in ('video', 'html'):
-                name, _, query = value.partition('?')
-                options = dict(parse_qsl(query.replace(',', '&')))
-                box = [(x0-x)/w, (y0-y)/h, (x1-x0)/w, (y1-y0)/h]
-                page['media'].append(dict(kind=kind, src=media.add(unquote(name)),
-                                          options=options, box=[round(n, 7) for n in box]))
-    for _, group in itertools.groupby(pages, key=lambda p: p['frame']):
-        steps = list(group)
-        transition = next((p['transition'] for p in steps if 'transition' in p), default)
-        for step, page in enumerate(steps, 1):
-            page.update(step=step, totalSteps=len(steps), transition=transition)
-    return pages
+def allowed_link(uri):
+    if re.fullmatch(r'#[1-9][0-9]*', uri):
+        return True  # Already resolved and range-checked by MuPDF.
+    if re.search(r'[\s\\\x00-\x1f\x7f-\x9f]', uri):
+        return False
+    try:
+        parts = urlsplit(uri)
+    except ValueError:
+        return False
+    if parts.scheme in ('http', 'https'):
+        return bool(parts.hostname)
+    return parts.scheme == 'mailto' and not parts.netloc and bool(parts.path)
+
+
+def page_data(raw, media):
+    x, y, right, bottom = raw['bounds']
+    w, h = right - x, bottom - y
+    if w <= 0 or h <= 0:
+        raise ValueError(f'invalid page bounds: {raw["bounds"]}')
+
+    def box(rect, clip=True):
+        x0, y0, x1, y1 = rect
+        if clip:
+            x0, y0 = max(x, x0), max(y, y0)
+            x1, y1 = min(right, x1), min(bottom, y1)
+            if x1 <= x0 or y1 <= y0:
+                return None
+        return [round(n, 7) for n in ((x0-x)/w, (y0-y)/h, (x1-x0)/w, (y1-y0)/h)]
+
+    page = dict(frame=raw['frame'], aspect=w / h, media=[], links=[], text=[])
+    for text, rect in raw['text']:
+        if text.strip() and (bounds := box(rect)):
+            page['text'].append(dict(text=text, box=bounds))
+    for uri, rect in raw['links']:
+        if not uri.startswith('vspmedia:'):
+            if allowed_link(uri) and (bounds := box(rect)):
+                page['links'].append(dict(href=uri, box=bounds))
+            continue
+        _, kind, value = uri.split(':', 2)
+        if kind == 'transition':
+            if value not in TRANSITIONS:
+                raise ValueError(f'invalid transition: {value}')
+            page['transition'] = value
+        elif kind in ('video', 'html'):
+            name, _, query = value.partition('?')
+            options = dict(parse_qsl(query.replace(',', '&')))
+            page['media'].append(dict(kind=kind, src=media.add(unquote(name)),
+                                      options=options, box=box(rect, clip=False)))
+    return page
+
+
+def inline_json(value):
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(',', ':')).replace('<', r'\u003c')
+
+
+def write_pages(index, pdf, script, media, folder, default):
+    # Stream one JSON record per physical page. Only the current overlay group
+    # needs to stay in memory to determine its transition and total step count.
+    layout = []
+    command = ['mutool', 'run', script, pdf]
+    with subprocess.Popen(command, stdout=subprocess.PIPE, encoding='utf-8') as process:
+        pages = (page_data(json.loads(line), media) for line in process.stdout)
+        for frame, group in itertools.groupby(pages, key=lambda p: p['frame']):
+            steps = list(group)
+            transition = next((p['transition'] for p in steps if 'transition' in p), default)
+            for step, page in enumerate(steps, 1):
+                if layout:
+                    index.write(',')
+                layout.append((frame, step, len(steps), page['aspect']))
+                page.update(svg=f'{folder}/{len(layout)}.svg', step=step,
+                            totalSteps=len(steps), transition=transition)
+                index.write(inline_json(page))
+    if process.returncode:
+        raise subprocess.CalledProcessError(process.returncode, command)
+    if not layout:
+        raise ValueError(f'PDF contains no slides: {pdf}')
+    return layout
+
+
+def check_light(dark, light):
+    if len(dark) != len(light):
+        raise ValueError(f'--light page count mismatch: expected {len(dark)}, got {len(light)}')
+    for number, (a, b) in enumerate(zip(dark, light), 1):
+        if a[:3] != b[:3]:
+            raise ValueError(f'--light page label/step mismatch on page {number}: {a[:3]} vs {b[:3]}')
+        if not math.isclose(a[3], b[3], rel_tol=1e-6):
+            raise ValueError(f'--light aspect ratio mismatch on page {number}: {a[3]} vs {b[3]}')
 
 
 def deck_files(folder):
@@ -223,29 +292,50 @@ def write_bundle(folder, bundle):
         return archive.comment
 
 
-def render_deck(args, src, tmp, out):
+def render_deck(args, src, light, tmp, out):
     tex = src.suffix.lower() == '.tex'
     if not tex and src.suffix.lower() != '.pdf':
         raise ValueError('expected a .tex or .pdf input')
-    for tool in ['mutool', 'pdftocairo'] + (['latexmk', 'xelatex'] if tex else []):
+    for tool in ('mutool', 'pdftocairo'):
         if not shutil.which(tool):
-            raise ValueError(f'{tool} is required (install mupdf-tools, poppler-utils; latexmk and texlive-xetex for TeX)')
+            raise ValueError(f'{tool} is required (install mupdf-tools and poppler-utils)')
     pdf = compile_tex(src, tmp) if tex else src
-    roots = [src.parent if tex else None, args.base_dir, pdf.parent, Path.cwd()]
-    media = Media(roots, out / 'media')
-    pages = inspect_pdf(pdf, tmp, media, args.transition)
-    (out / 'pages').mkdir(parents=True)
-
-    def render(number):
-        subprocess.run(['pdftocairo', '-svg', '-f', str(number), '-l', str(number),
-                        pdf, out / pages[number - 1]['svg']], check=True)
-
-    with concurrent.futures.ThreadPoolExecutor() as pool:
-        for _ in pool.map(render, range(1, len(pages) + 1)):
-            pass
+    variants = [('pages', pdf, 'pages')]
+    if light:
+        variants.append(('lightPages', light, 'pages-light'))
+    media = Media(out / 'media')
+    script = tmp / 'inspect.js'
+    script.write_text(INSPECT, encoding='utf-8')
     template = (HERE / 'web-player.html').read_text(encoding='utf-8')
-    manifest = json.dumps(dict(title=args.title or src.stem, pages=pages)).replace('<', r'\u003c')
-    (out / 'index.html').write_text(template.replace('__VSP_DECK__', manifest), encoding='utf-8')
+    before, after = template.split('__VSP_DECK__')
+    out.mkdir()
+    with (out / 'index.html').open('w', encoding='utf-8') as index:
+        index.write(before + '{"title":' + inline_json(args.title or src.stem))
+        for key, variant, folder in variants:
+            roots = [src.parent] if key == 'pages' and tex else []
+            source_dir = args.light_base_dir if key == 'lightPages' else args.source_dir
+            if source_dir:
+                roots.append(source_dir)
+            media.set_roots([*roots, *args.base_dir, variant.parent, Path.cwd()])
+            index.write(f',"{key}":[')
+            layout = write_pages(index, variant, script, media, folder, args.transition)
+            if key == 'pages':
+                dark = layout
+            else:
+                check_light(dark, layout)
+            index.write(']')
+            (out / folder).mkdir()
+        index.write('}' + after)
+
+    def render(job):
+        variant, folder, number = job
+        subprocess.run(['pdftocairo', '-svg', '-f', str(number), '-l', str(number),
+                        variant, out / folder / f'{number}.svg'], check=True)
+
+    jobs = ((variant, folder, number) for _, variant, folder in variants for number in range(1, len(dark) + 1))
+    with concurrent.futures.ThreadPoolExecutor() as pool:
+        for _ in pool.map(render, jobs):
+            pass
     return media.copied.values()
 
 
@@ -257,12 +347,15 @@ def target(path):
 
 def export(args, tmp):
     src = args.input.resolve(strict=True)
+    light = args.light.resolve(strict=True) if args.light else None
+    if light and light.suffix.lower() != '.pdf':
+        raise ValueError('expected a .pdf input for --light')
     out = target(args.output or Path('build/html') / src.stem)
     bundle = target(args.zip) if args.zip else None
     cwd = Path.cwd()
-    if out == cwd or out in cwd.parents or out in src.parents:
+    if out == cwd or out in cwd.parents or out in src.parents or (light and out in light.parents):
         raise ValueError(f'choose a dedicated output directory that does not contain the input or cwd: {out}')
-    if bundle and (bundle == src or bundle == out or out in bundle.parents or bundle in out.parents):
+    if bundle and (bundle in (src, light, out) or out in bundle.parents or bundle in out.parents):
         raise ValueError('choose a separate --zip path outside the output directory')
 
     # Stage each artifact on its destination filesystem. The directory can be
@@ -271,7 +364,7 @@ def export(args, tmp):
         out.parent.mkdir(parents=True, exist_ok=True)
         work = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=out.parent)))
         fresh, previous = work / 'web', work / 'previous'
-        sources = render_deck(args, src, tmp, fresh)
+        sources = render_deck(args, src, light, tmp, fresh)
         if any(path == bundle or out in path.parents for path in sources):
             raise ValueError('output directory or ZIP conflicts with source media')
         if bundle:
@@ -306,7 +399,12 @@ def main():
                         help='new, empty or unmodified export directory (default: build/html/<stem>)')
     parser.add_argument('--zip', type=Path, metavar='PATH',
                         help='also write web/index.html and its assets to a ZIP outside DIR')
-    parser.add_argument('--base-dir', type=Path, metavar='DIR', help='additional media directory')
+    parser.add_argument('--light', type=Path, metavar='SECOND.pdf',
+                        help='matching light PDF for a dark/light presentation')
+    parser.add_argument('--base-dir', type=Path, action='append', default=[], metavar='DIR',
+                        help='additional media directory (repeatable, searched in argument order)')
+    parser.add_argument('--source-dir', type=Path, help='primary source directory for precompiled PDF media')
+    parser.add_argument('--light-base-dir', type=Path, help='source directory for light PDF media')
     parser.add_argument('--transition', choices=TRANSITIONS, default='fade')
     parser.add_argument('--title', help='browser tab title')
     args = parser.parse_args()

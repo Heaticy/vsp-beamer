@@ -66,11 +66,17 @@ release-check:
 layout-check: build/templates/tutorial-red-shtu.pdf build/templates/tutorial-tech-dark.pdf build/templates/tutorial-tech-light.pdf
 	@python3 scripts/check-layout.py
 
-.PHONY: web-check
+.PHONY: web-check browser-check cli-check
 web-check: build/practice/Presentation-WebMotion/Presentation-WebMotion.pdf
 	@python3 tests/web-check.py
 
-check: release-check build layout-check web-check
+browser-check: build/practice/Presentation-WebMotion/Presentation-WebMotion.pdf
+	@python3 tests/browser-check.py
+
+cli-check: check-sources
+	@python3 tests/cli-check.py
+
+check: release-check build layout-check web-check cli-check
 	@set -euo pipefail; \
 	pattern='Overfull|Missing character|LaTeX Error|LaTeX Font Warning|Package .* Warning|Class beamer Warning'; \
 	status=0; \
@@ -104,7 +110,7 @@ package: release-check
 .PHONY: html
 html: check-sources
 	@test -n "$(INPUT)" || { echo 'Usage: make html INPUT=slides.tex|slides.pdf [OUTPUT=directory] [ZIP=slides.zip]' >&2; exit 2; }
-	@./scripts/vsp-beamer html "$(INPUT)" $(if $(OUTPUT),--output "$(OUTPUT)") $(if $(ZIP),--zip "$(ZIP)")
+	@./scripts/vsp-beamer html "$(INPUT)" $(if $(OUTPUT),--output "$(OUTPUT)") $(if $(ZIP),--zip "$(ZIP)") $(if $(LIGHT),--light "$(LIGHT)")
 
 install:
 	@./scripts/vsp-beamer install --from "$(CURDIR)"
